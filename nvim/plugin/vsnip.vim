@@ -29,7 +29,7 @@
 " if has('win32')
 "   let g:vsnip_snippet_dir = get(g:, 'vsnip_snippet_dir', expand('~/Documents/nvim/vsnip'))
 " else
-"   let g:vsnip_snippet_dir = get(g:, 'vsnip_snippet_dir', expand('/home/userh/.config/nvim/vsnip'))
+"   let g:vsnip_snippet_dir = get(g:, 'vsnip_snippet_dir', stdpath('config') . '/vsnip')
 " endif
 
 

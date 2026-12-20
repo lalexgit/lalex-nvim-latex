@@ -2,7 +2,9 @@
 
 -- Variables
 local buf, win
-local filetex = "/home/userh/Documents/texout2illustrator/main.tex"
+-- Carpeta de trabajo portable (sin rutas de usuario): <stdpath data>/texout2illustrator
+local workdir = vim.fs.normalize(vim.fs.joinpath(vim.fn.stdpath("data"), "texout2illustrator"))
+local filetex = workdir .. "/main.tex"
 
 -- Función para configurar las opciones del buffer
 local function set_buffer_options()
@@ -96,7 +98,8 @@ end
 -- Función principal para editar el archivo
 function edit_file()
     open_win()
-    vim.api.nvim_command("edit " .. filetex)
+    vim.fn.mkdir(workdir, "p")
+    vim.api.nvim_command("edit " .. vim.fn.fnameescape(filetex))
 end
 
 
@@ -125,12 +128,20 @@ end
 _G.toggle_file_tex_illustrator = toggle_file
 vim.cmd("command! ToggleFileTexIllustrator lua _G.toggle_file_tex_illustrator()")
 
-vim.cmd([[
-  augroup Tex2Illustrator
-      autocmd!
-      autocmd BufWritePost /home/userh/Documents/texout2illustrator/main.tex silent! !/home/userh/Documents/texout2illustrator/tex2illustrator.sh
-  augroup END
-]])
+-- Al guardar main.tex, ejecuta el conversor de la carpeta de trabajo si existe
+-- (tex2illustrator.ps1 en Windows o tex2illustrator.sh en Linux/macOS).
+vim.api.nvim_create_autocmd("BufWritePost", {
+  group = vim.api.nvim_create_augroup("Tex2Illustrator", { clear = true }),
+  pattern = filetex,
+  callback = function()
+    local ps1, sh = workdir .. "/tex2illustrator.ps1", workdir .. "/tex2illustrator.sh"
+    if vim.fn.filereadable(ps1) == 1 then
+      vim.fn.jobstart({ "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps1 }, { cwd = workdir })
+    elseif vim.fn.filereadable(sh) == 1 then
+      vim.fn.jobstart({ "sh", sh }, { cwd = workdir })
+    end
+  end,
+})
 
 -- <F4> lo usa vim-floaterm (nueva terminal); este flujo queda en :ToggleFileTexIllustrator
 

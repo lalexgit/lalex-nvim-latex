@@ -218,7 +218,7 @@ end
 function M.open_illustrator()
   local script = vim.fn.stdpath('config') .. '/scripts/illustrator-figuresLeo.py'
   if vim.fn.filereadable(script) == 1 then
-    vim.fn.jobstart({ 'python', script, vim.fn.getline('.'), vim.fn.expand('%:p:h') }, {
+    vim.fn.jobstart({ 'python', script, vim.fn.getline('.'), vim.fn.expand('%:p:h'), tostring(vim.fn.col('.')) }, {
       stdout_buffered = true,
       stderr_buffered = true,
       on_stdout = function(_, data) notify_illustrator(data, false) end,
