@@ -1,0 +1,35 @@
+snippet matrixpy "matrix python" w
+matrixpy $1 matrixpy$0
+endsnippet
+
+priority 10000
+snippet "matrixpy(.*)matrixpy" "matrix python" wr
+`!p 
+from sympy import *
+init_printing()
+def producto_matriz(A,B):
+    _A = Matrix(A)
+    _B = Matrix(B)
+    return f'&= {latex(_A)}{latex(_B)}\\\\ \n &= {latex(_A*_B)}'
+snip.rv = eval(match.group(1))
+`
+endsnippet
+
+# Matrix([['a','b'],['c','d']])
+snippet "Matrix(.*)" "matrix sympy" wr
+`!p
+from sympy import *
+init_printing()
+def matrix_elements_declarator_symbols(matrix):
+    for i in range(len(matrix)):
+        if isinstance(matrix[i], list):
+            for j in range(len(matrix[i])):
+                matrix[i][j] = symbols(f'{matrix[i][j]}')
+        else:
+            matrix[i] = symbols(f'{matrix[i]}')
+def matrix_print_latex(matrix):
+    matrix_elements_declarator_symbols(matrix)
+    return latex(Matrix(matrix))
+snip.rv = matrix_print_latex(eval(match.group(1)))
+`
+endsnippet

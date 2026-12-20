@@ -1,0 +1,14 @@
+# Backups y temporales
+*.bak
+*.tmp
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Neovim autogenerados
+nvim/plugin/packer_compiled.lua
