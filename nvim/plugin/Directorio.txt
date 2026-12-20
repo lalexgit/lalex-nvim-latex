@@ -1,6 +1,6 @@
 **************************************
 Para illustrator-figuresLeo.py
-C:\Users\jami_\OneDrive\Documents\LATEX
+%USERPROFILE%\OneDrive\Documents\LATEX
 
 Además con este directorio crear variable de entorno para el sistema y usuario en el PATH
 
@@ -8,6 +8,6 @@ Además con este directorio crear variable de entorno para el sistema y usuario 
 #
 **************************************
 para mappings.vim
-C:\Users\jami_\AppData\Local\nvim\plugin
+%LOCALAPPDATA%\nvim\plugin  (atajos: %LOCALAPPDATA%\nvim\lua\lalex\keymaps.lua)
 
 **************************************

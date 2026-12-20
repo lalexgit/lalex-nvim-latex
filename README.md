@@ -1,23 +1,37 @@
 # LALEX · Neovim + LaTeX + Adobe Illustrator (Windows)
 
-Entorno portable de escritura técnica y científica en Windows 10/11 integrando **Neovim**, **TeX Live 2026 (LuaLaTeX / VimTeX)**, **SumatraPDF** y **Adobe Illustrator**.
+Entorno portable de escritura técnica y científica en Windows 10/11 integrando **Neovim**, **TeX Live 2026 (LuaLaTeX / VimTeX)**, **SumatraPDF** y **Adobe Illustrator**, pensado para libros y memorias de análisis estructural (compañero de LALEX para HP Prime).
 
 ## Estructura del repositorio
 
-- `nvim/` — Configuración de Neovim, dashboard LALEX, UltiSnips y puente Python (`illustrator-figuresLeo.py`).
+- `nvim/` — Configuración de Neovim, dashboard LALEX, UltiSnips, puente Python con Illustrator (`scripts/illustrator-figuresLeo.py`) y búsqueda inversa de SumatraPDF (`vimtex_inverse.pyw`).
 - `latex/.latexmkrc` — Configuración de `latexmk`.
-- `illustrator/scripts/` — `LaTeX.jsx` (vectorizado con Ghostscript), `new_file_leo.jsx` y `basic_script_leo.jsx`.
-- `illustrator/simbolos/` — Biblioteca vectorial de símbolos de física y alfabeto griego.
-- `install.ps1` — Instalador automático para Windows.
+- `illustrator/scripts/` — Scripts `.jsx` (ExtendScript, ECMAScript 3):
+  - `new_file_leo.jsx` — figura nueva en mm, CMYK, con capas de ingeniería (`01_Grilla_y_Ejes` … `06_Texto_LaTeX`).
+  - `LaTeX.jsx` — compila LaTeX y lo inserta en curvas (Ghostscript), con macros de ingeniería.
+  - `exportar_figura_latex.jsx` — ajusta la mesa al dibujo (+1.5 mm) y guarda el PDF para `\includegraphics`.
+  - `LALEX_Generar_Simbolos_Estructurales.jsx` — genera 39 símbolos estructurales (apoyos, cargas, vínculos, ejes…).
+  - `basic_script_leo.jsx` — documento en blanco con medidas exactas en mm.
+- `illustrator/simbolos/` — Bibliotecas de símbolos (`.ai`) de física y alfabeto griego.
+- `install.ps1` — Instalador con verificación de prerrequisitos y modo `-DryRun`.
+- `sync.ps1` — Sincroniza los cambios del equipo hacia el repositorio (inverso del instalador).
+- `tools/verificar.ps1` — Verificación automatizada (sintaxis, ES3, rutas portables).
 - `docs/ATAJOS.md` — Hoja completa de atajos, snippets de ingeniería estructural e interfaz.
+- `docs/GUIA_GRAFICAS_ESTRUCTURALES.md` — Flujo paso a paso para dibujar vigas, pórticos y diagramas e integrarlos en LaTeX.
 
 ## Requisitos
 
-- Neovim + Git + Python 3
-- TeX Live (`pdflatex`, `lualatex`, `latexmk`)
-- Ghostscript (`gswin64c.exe` o `rungs.exe` de TeX Live) para vectorizar fórmulas en `LaTeX.jsx`
-- SumatraPDF (búsqueda directa e inversa)
-- Adobe Illustrator (opcional, para figuras vectoriales con `Alt + f`)
+| Componente | Uso | Obligatorio |
+| :--- | :--- | :---: |
+| Neovim 0.11+ (probado en 0.13) | Editor | Sí |
+| Git | Plugins (packer) y sincronización | Sí |
+| Python 3.10+ | Puente con Illustrator, búsqueda inversa | Sí |
+| TeX Live (`pdflatex`, `lualatex`, `latexmk`, `latexindent`) | Compilación | Sí |
+| Ghostscript (`gswin64c.exe`) o `rungs.exe` de TeX Live | Fórmulas en curvas en `LaTeX.jsx` | Recomendado |
+| SumatraPDF | Visor con búsqueda directa e inversa | Recomendado |
+| Adobe Illustrator 2022 o posterior (cualquier versión) | Figuras vectoriales con `Alt + f` | Opcional |
+
+`install.ps1` comprueba todo lo anterior y muestra un resumen de lo que está y lo que falta.
 
 ## Instalación en una PC nueva
 
@@ -26,19 +40,63 @@ Entorno portable de escritura técnica y científica en Windows 10/11 integrando
    git clone https://github.com/lalexgit/lalex-nvim-latex.git
    cd lalex-nvim-latex
    ```
-2. Ejecutar el instalador en **PowerShell como Administrador**:
+2. Simular la instalación (no copia ni sobrescribe nada):
    ```powershell
    Set-ExecutionPolicy -Scope Process Bypass
+   .\install.ps1 -DryRun
+   ```
+3. Instalar. En **PowerShell como Administrador** se instalan también los `.jsx` en Illustrator; sin permisos de administrador se instala todo lo demás:
+   ```powershell
    .\install.ps1
    ```
-3. Abrir `nvim` y ejecutar `:PackerSync` para descargar los plugins (también al actualizar: LALEX v2 sustituye `nvim-ts-rainbow2` por `rainbow-delimiters.nvim`).
+   La configuración previa de Neovim se respalda en `%LOCALAPPDATA%\nvim_backup_<fecha>` y las bibliotecas `.ai` que cambien, con sufijo `.bak_<fecha>`.
+4. Abrir `nvim` y ejecutar `:PackerSync` (también al actualizar: LALEX v2 sustituye `nvim-ts-rainbow2` por `rainbow-delimiters.nvim`).
+5. SumatraPDF → Configuración → Opciones → Búsqueda inversa: pegar la línea que muestra el instalador al final, por ejemplo:
+   ```text
+   "C:\...\pythonw.exe" "%LOCALAPPDATA%\nvim\vimtex_inverse.pyw" %l "%f"
+   ```
+6. En Illustrator: `Archivo → Secuencias de comandos → LALEX_Generar_Simbolos_Estructurales` y guardar la biblioteca que propone (ver la guía).
+
+## Mantener el repositorio al día
+
+Si editas la configuración directamente en el equipo (`%LOCALAPPDATA%\nvim`, `~\.latexmkrc`, scripts de Illustrator o bibliotecas de símbolos):
+
+```powershell
+.\sync.ps1 -DryRun   # qué se copiaría
+.\sync.ps1           # copia al repo solo lo nuevo o modificado y muestra git status -s
+```
+
+`sync.ps1` respeta `.gitignore`, nunca borra archivos del repositorio, no resucita archivos eliminados a propósito y omite los archivos cuya copia del repositorio sea más reciente (usa `-Forzar` para copiarlos igualmente).
+
+Antes de hacer commit puedes comprobar todo con:
+
+```powershell
+.\tools\verificar.ps1
+```
 
 ## Atajos principales
 
 | Atajo | Acción |
 | :--- | :--- |
-| `Alt + f` | Abre la figura referenciada en `\image` / `\includegraphics` en Illustrator (o la crea nueva en `Figuras\`) |
+| `Alt + f` | Abre en Illustrator la figura de `\image` / `\includegraphics` bajo el cursor (o la crea nueva en `Figuras\` con capas de ingeniería) |
 | `Ctrl + Alt + l` | Indenta el archivo `.tex` con `latexindent` |
 | `Alt + g` | Convierte PDF a imágenes (`pdf2img`) |
-| `Archivo → Secuencias de comandos → LaTeX` | Compila LaTeX y lo inserta en curvas vectoriales en Illustrator |
 | `Espacio ?` o `:LalexHelp` | Hoja de atajos flotante (lista completa en [`docs/ATAJOS.md`](docs/ATAJOS.md)) |
+
+## Scripts de Illustrator
+
+| Menú `Archivo → Secuencias de comandos` | Acción |
+| :--- | :--- |
+| `new_file_leo` | Figura nueva (mm, CMYK, capas `01_Grilla_y_Ejes` … `06_Texto_LaTeX`) guardada como PDF editable |
+| `LaTeX` | Compila LaTeX (con `\vect`, `\mat`, `\dv`, `\pdv`, `\kN`, `\kNm`, `\MPa`, `\grados`…) y lo inserta en curvas en `06_Texto_LaTeX` |
+| `exportar_figura_latex` | Ajusta la mesa al dibujo con margen y guarda el PDF limpio para `\includegraphics` |
+| `LALEX_Generar_Simbolos_Estructurales` | Genera los símbolos estructurales LALEX en el panel Símbolos |
+| `basic_script_leo` | Documento en blanco de `ancho x alto` mm |
+
+## Variables de entorno opcionales
+
+| Variable | Efecto |
+| :--- | :--- |
+| `ILLUSTRATOR_EXE` | Ruta a `Illustrator.exe` si no está en `Program Files\Adobe` |
+| `LALEX_JSX_DIR` | Carpeta con `new_file_leo.jsx` si no se instaló en Illustrator |
+| `LALEX_ILLUSTRATOR_DRY=1` | `Alt + f` informa lo que haría sin abrir Illustrator (pruebas) |
