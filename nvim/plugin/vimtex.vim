@@ -216,7 +216,7 @@ if has('win32')
 
   function! s:lalex_limpiar_huerfanos(compiler) abort
     if system(['tasklist', '/FI', 'IMAGENAME eq latexmk.exe', '/NH']) !~? 'latexmk'
-      return
+      return []
     endif
     let l:nombre = fnamemodify(get(a:compiler.file_info, 'target', b:vimtex.tex), ':t')
     let l:salida = systemlist(['powershell', '-NoProfile', '-NonInteractive',
@@ -225,19 +225,29 @@ if has('win32')
     if !empty(l:cerrados)
       call vimtex#log#info('Cerrados latexmk huérfanos de ' . l:nombre . ': '
             \ . join(map(l:cerrados, {_, v -> trim(v)}), ', '))
-      " El último registro de latexmk puede ser el fallo del huérfano; sin
-      " él, la compilación nueva recompila desde cero en vez de dar por
-      " buena la salida rota.
-      let l:dir = empty(a:compiler.out_dir) ? '.' : a:compiler.out_dir
-      if l:dir !~# '^\a:[\\/]\|^[\\/]'
-        let l:dir = a:compiler.file_info.root . '/' . l:dir
-      endif
-      call delete(l:dir . '/' . a:compiler.file_info.target_name . '.fdb_latexmk')
     endif
+    return l:cerrados
+  endfunction
+
+  " Ruta de un archivo de salida del documento (build\<nombre>.<ext>)
+  function! s:lalex_salida(compiler, ext) abort
+    let l:dir = empty(a:compiler.out_dir) ? '.' : a:compiler.out_dir
+    if l:dir !~# '^\a:[\\/]\|^[\\/]'
+      let l:dir = a:compiler.file_info.root . '/' . l:dir
+    endif
+    return l:dir . '/' . a:compiler.file_info.target_name . '.' . a:ext
   endfunction
 
   function! s:lalex_start(...) abort dict
-    call s:lalex_limpiar_huerfanos(self)
+    let l:cerrados = s:lalex_limpiar_huerfanos(self)
+    " Si la última pasada terminó en error fatal (p. ej. la de un huérfano),
+    " latexmk la daría por buena al no haber cambios en el .tex: se borra su
+    " registro para que recompile desde cero.
+    let l:log = s:lalex_salida(self, 'log')
+    if !empty(l:cerrados) || (filereadable(l:log)
+          \ && match(readfile(l:log, '', -5), 'Fatal error occurred') >= 0)
+      call delete(s:lalex_salida(self, 'fdb_latexmk'))
+    endif
     return call(self._lalex_start, a:000, self)
   endfunction
 
