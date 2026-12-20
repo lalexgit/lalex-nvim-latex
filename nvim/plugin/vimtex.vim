@@ -225,6 +225,14 @@ if has('win32')
     if !empty(l:cerrados)
       call vimtex#log#info('Cerrados latexmk huérfanos de ' . l:nombre . ': '
             \ . join(map(l:cerrados, {_, v -> trim(v)}), ', '))
+      " El último registro de latexmk puede ser el fallo del huérfano; sin
+      " él, la compilación nueva recompila desde cero en vez de dar por
+      " buena la salida rota.
+      let l:dir = empty(a:compiler.out_dir) ? '.' : a:compiler.out_dir
+      if l:dir !~# '^\a:[\\/]\|^[\\/]'
+        let l:dir = a:compiler.file_info.root . '/' . l:dir
+      endif
+      call delete(l:dir . '/' . a:compiler.file_info.target_name . '.fdb_latexmk')
     endif
   endfunction
 
