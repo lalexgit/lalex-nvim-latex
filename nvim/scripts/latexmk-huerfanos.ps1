@@ -9,13 +9,17 @@
 #
 # Un latexmk es huérfano si en su cadena de padres ya no hay ningún
 # nvim.exe. Se cierra con todo su árbol (cmd, perl, lualatex, biber).
-# Los latexmk de otro Neovim abierto no se tocan.
+# Los latexmk de otro Neovim abierto no se tocan: se informan, porque dos
+# compilaciones del mismo documento se pisan los archivos de build\.
 #
-# Uso: latexmk-huerfanos.ps1 -Nombre Art_leo_2026_v15.tex
-# Escribe el PID de cada latexmk cerrado (uno por línea).
+# Uso: latexmk-huerfanos.ps1 -Nombre Art_leo_2026_v15.tex [-NvimPropio <pid>]
+# Escribe una línea por latexmk encontrado:
+#   huerfano <pid latexmk>            cerrado con todo su árbol
+#   otro <pid latexmk> <pid nvim>     de otro Neovim abierto (no se toca)
 # ============================================================
 param(
-    [Parameter(Mandatory = $true)][string]$Nombre
+    [Parameter(Mandatory = $true)][string]$Nombre,
+    [int]$NvimPropio = 0
 )
 
 $todos = @{}
@@ -29,18 +33,20 @@ foreach ($p in @($todos.Values)) {
 
     $raiz = $p
     $actual = $p
-    $conNvim = $false
+    $nvim = $null
     while ($true) {
         $padre = $todos[[int]$actual.ParentProcessId]
         # Sin padre, o PID reutilizado por un proceso posterior: cadena rota
         if (-not $padre -or $padre.CreationDate -gt $actual.CreationDate) { break }
-        if ($padre.Name -eq 'nvim.exe') { $conNvim = $true; break }
+        if ($padre.Name -eq 'nvim.exe') { $nvim = $padre; break }
         if ($padre.Name -eq 'cmd.exe') { $raiz = $padre }
         $actual = $padre
     }
 
-    if (-not $conNvim) {
+    if (-not $nvim) {
         & taskkill.exe /PID $raiz.ProcessId /T /F *> $null
-        Write-Output $p.ProcessId
+        Write-Output "huerfano $($p.ProcessId)"
+    } elseif ($NvimPropio -ne 0 -and [int]$nvim.ProcessId -ne $NvimPropio) {
+        Write-Output "otro $($p.ProcessId) $($nvim.ProcessId)"
     }
 }

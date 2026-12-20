@@ -117,6 +117,7 @@ Antes de hacer commit puedes comprobar todo con:
 | Síntoma | Causa y solución |
 | :--- | :--- |
 | La quickfix muestra `(file io): fflush() failed (Invalid argument)` y `Fatal error occurred, no output PDF file produced!`, el PDF no se actualiza o compila «a la segunda» | Un `latexmk -pvc` huérfano de una sesión anterior (Neovim cerrado con la X de la terminal) sigue vigilando el `.tex` y su salida ya no existe. LALEX lo cierra solo al iniciar la compilación con `Espacio lc`; `:VimtexStop` y salir con `:q` ya detienen el árbol completo. Si persiste: `:VimtexStop`, `:VimtexClean` y `Espacio lc`. |
+| «Otro Neovim abierto (PID …) ya compila …» al pulsar `Espacio lc` | Ya hay otra ventana de Neovim compilando el mismo documento. Dos compilaciones a la vez se pisan `build\*.aux`, `.bcf` y `.pdf` (aparecen errores como `\oddpage^^@` o un `.bcf` cortado) y se relanzan una a otra sin fin. Cierra esa ventana con `:q` o detén allí la compilación con `Espacio lc`. Si quedaron archivos dañados: `:VimtexClean` y `Espacio lc`. Para permitirlo igualmente: `:let g:lalex_permitir_compilacion_doble = 1`. |
 | La figura del PDF no coincide con la de `Figuras\` | El PDF no se ha recompilado (ver la fila anterior). La figura se lee siempre de `Figuras\`; no hay copias en `build\`. |
 
 Más casos de Illustrator, `LaTeX.jsx` y SumatraPDF en la [guía de gráficas](docs/GUIA_GRAFICAS_ESTRUCTURALES.md#9-solución-de-problemas).

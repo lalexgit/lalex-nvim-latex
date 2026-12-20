@@ -214,19 +214,29 @@ if has('win32')
     call jobstop(self.job)
   endfunction
 
-  function! s:lalex_limpiar_huerfanos(compiler) abort
+  " Cierra los latexmk huérfanos del documento y devuelve
+  " {'cerrados': [pid, ...], 'otros': [[pid latexmk, pid nvim], ...]}
+  function! s:lalex_revisar_latexmk(compiler) abort
+    let l:res = {'cerrados': [], 'otros': []}
     if system(['tasklist', '/FI', 'IMAGENAME eq latexmk.exe', '/NH']) !~? 'latexmk'
-      return []
+      return l:res
     endif
     let l:nombre = fnamemodify(get(a:compiler.file_info, 'target', b:vimtex.tex), ':t')
-    let l:salida = systemlist(['powershell', '-NoProfile', '-NonInteractive',
-          \ '-ExecutionPolicy', 'Bypass', '-File', s:lalex_huerfanos_ps1, '-Nombre', l:nombre])
-    let l:cerrados = filter(l:salida, {_, v -> v =~# '^\d\+\r\=$'})
-    if !empty(l:cerrados)
+    for l:linea in systemlist(['powershell', '-NoProfile', '-NonInteractive',
+          \ '-ExecutionPolicy', 'Bypass', '-File', s:lalex_huerfanos_ps1,
+          \ '-Nombre', l:nombre, '-NvimPropio', string(getpid())])
+      let l:campos = split(trim(l:linea))
+      if len(l:campos) == 2 && l:campos[0] ==# 'huerfano'
+        call add(l:res.cerrados, l:campos[1])
+      elseif len(l:campos) == 3 && l:campos[0] ==# 'otro'
+        call add(l:res.otros, l:campos[1:])
+      endif
+    endfor
+    if !empty(l:res.cerrados)
       call vimtex#log#info('Cerrados latexmk huérfanos de ' . l:nombre . ': '
-            \ . join(map(l:cerrados, {_, v -> trim(v)}), ', '))
+            \ . join(l:res.cerrados, ', '))
     endif
-    return l:cerrados
+    return l:res
   endfunction
 
   " Ruta de un archivo de salida del documento (build\<nombre>.<ext>)
@@ -238,8 +248,28 @@ if has('win32')
     return l:dir . '/' . a:compiler.file_info.target_name . '.' . a:ext
   endfunction
 
+  function! s:lalex_restaurar_silencio(previo, ...) abort
+    let g:vimtex_compiler_silent = a:previo
+  endfunction
+
   function! s:lalex_start(...) abort dict
-    let l:cerrados = s:lalex_limpiar_huerfanos(self)
+    let l:revision = s:lalex_revisar_latexmk(self)
+    let l:cerrados = l:revision.cerrados
+    " Dos compilaciones del mismo documento se pisan build\*.aux, .bcf y
+    " .pdf y se relanzan una a otra sin fin: no se inicia una segunda.
+    if !empty(l:revision.otros) && !get(g:, 'lalex_permitir_compilacion_doble', 0)
+      let l:pids = map(copy(l:revision.otros), {_, v -> v[1]})
+      call vimtex#log#warning(
+            \ 'Otro Neovim abierto (PID ' . join(l:pids, ', ') . ') ya compila '
+            \ . fnamemodify(get(self.file_info, 'target', b:vimtex.tex), ':t') . '.',
+            \ 'No se inicia una segunda compilación: se pisarían los archivos de build.',
+            \ 'Cierra ese Neovim con :q o detén allí la compilación (Espacio lc).')
+      " VimTeX anunciaría «Compiler started» al volver: se silencia esta vez
+      let l:previo = get(g:, 'vimtex_compiler_silent', 0)
+      let g:vimtex_compiler_silent = 1
+      call timer_start(0, function('s:lalex_restaurar_silencio', [l:previo]))
+      return
+    endif
     " Si la última pasada terminó en error fatal (p. ej. la de un huérfano),
     " latexmk la daría por buena al no haber cambios en el .tex: se borra su
     " registro para que recompile desde cero.

@@ -182,7 +182,7 @@ Archivo: [`nvim/UltiSnips/tex/ingenieria_estructural.snippets`](../nvim/UltiSnip
 - **Visual `it` en `.tex`** (`ftplugin/tex.vim`, `{\itshape …}`): ocupa el objeto de texto `it` (etiquetas HTML/XML), sin efecto práctico en LaTeX.
 - **`lp`, `lr`, `lf`, `ld`** (keystemplatelatex.vim) y **`tt`**: al pulsar `l` o `t` solos, Neovim espera 350 ms por si sigue otra tecla.
 - **`gr`** (referencias LSP) tapa los atajos por defecto de Neovim `grn`, `gra`, `gri`, `grr`, `grt`.
-- **Compilación en Windows:** `Espacio lc` (detener), `:VimtexStop` y salir con `:q` cierran todo el árbol de `latexmk`; al iniciar se cierran los `latexmk -pvc` huérfanos del mismo documento (sesiones cerradas con la X de la terminal), que provocaban `fflush() failed (Invalid argument)`.
+- **Compilación en Windows:** `Espacio lc` (detener), `:VimtexStop` y salir con `:q` cierran todo el árbol de `latexmk`; al iniciar se cierran los `latexmk -pvc` huérfanos del mismo documento (sesiones cerradas con la X de la terminal), que provocaban `fflush() failed (Invalid argument)`. Si otro Neovim abierto ya compila el mismo documento, `Espacio lc` avisa y no inicia una segunda compilación (se pisarían los archivos de `build\`).
 - **Ortografía en español:** si falta `es.utf-8.spl`, al activar `Espacio ls` Neovim ofrece descargarlo en `nvim-data\site\spell`.
 
 ## Regenerar las tablas de atajos
