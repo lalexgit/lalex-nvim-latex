@@ -88,6 +88,8 @@ M.spec = {
     desc = 'Buscar hacia abajo / arriba en la caja flotante (Enter confirma)' },
   { group = 'basics', doc = true, mode = 'n', lhs = 'n · N · <Esc>',
     desc = 'Coincidencia siguiente · anterior · quitar resaltado' },
+  { group = 'basics', doc = true, mode = 'n', lhs = ':bp · :bn · <C-6> · :bd',
+    desc = 'Buffers abiertos: anterior · siguiente · alternar con el último · cerrar' },
   { group = 'basics', doc = true, mode = 'n', lhs = '<leader>ff · <leader>fw',
     desc = 'Telescope: buscar archivos · buscar texto en el proyecto' },
   { group = 'basics', doc = true, mode = { 'n', 'i' }, lhs = 'i · <Esc>',

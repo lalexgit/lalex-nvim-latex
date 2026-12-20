@@ -17,6 +17,7 @@ Referencia completa de la configuración de Neovim de LALEX (Neovim 0.13 · Wind
 | `:N · NG` | N | Ir a la línea N (:120 o 120G) · gg inicio · G final |
 | `/texto · ?texto` | N | Buscar hacia abajo / arriba en la caja flotante (Enter confirma) |
 | `n · N · Esc` | N | Coincidencia siguiente · anterior · quitar resaltado |
+| `:bp · :bn · Ctrl+6 · :bd` | N | Buffers abiertos: anterior · siguiente · alternar con el último · cerrar |
 | `Espacio ff · Espacio fw` | N | Telescope: buscar archivos · buscar texto en el proyecto |
 | `i · Esc` | N,I | Entrar en modo inserción · volver a modo normal |
 | `dd · u · Ctrl+r` | N | Borrar línea · deshacer · rehacer |
