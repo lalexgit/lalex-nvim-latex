@@ -174,18 +174,16 @@ end
 
 
 
--- Lsp messages
--- table from lsp severity to vim severity.
-local severity = {
-  "error",
-  "warn",
-  "info",
-  "info", -- map both hint and info to info?
+-- Lsp messages (firma moderna de handlers: err, result, ctx)
+local lsp_levels = {
+  vim.log.levels.ERROR,
+  vim.log.levels.WARN,
+  vim.log.levels.INFO,
+  vim.log.levels.INFO, -- hint e info se muestran como info
 }
 
-vim.lsp.handlers["window/showMessage"] = function(err, method, params, client_id)
-             vim.notify(method.message, severity[params.type])
+vim.lsp.handlers["window/showMessage"] = function(_, result)
+  if result and result.message then
+    vim.notify(result.message, lsp_levels[result.type] or vim.log.levels.INFO)
+  end
 end
-
-
-

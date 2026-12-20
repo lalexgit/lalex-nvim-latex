@@ -1,0 +1,186 @@
+# ===========================================================================
+#  LALEX v2 · INGENIERÍA ESTRUCTURAL Y MECÁNICA COMPUTACIONAL
+# ---------------------------------------------------------------------------
+#  Bloque independiente: no modifica ni redefine los snippets existentes.
+#    · bmat / pmat (general.snippets) siguen expandiéndose automáticamente.
+#    · Todos los de este archivo se expanden con <Tab>.
+#
+#  Resumen
+#    Kmat[n]   Matriz de rigidez [K] n×n (n = 2…9, por defecto 4)
+#    Tmat[4|6] Matriz de transformación [T] (6 = pórtico 2D, 4 = armadura)
+#    Xvec[n]   Vector columna {X} (Fvec, uvec, Rvec, dvec…; n por defecto 4)
+#    kmat      Ecuación global K·u = F
+#    kpart     Sistema K·u = F particionado (libres f / restringidos s)
+#    tabeng    Tabla editorial booktabs
+#    figeng    Figura en Figuras/… lista para Alt+f (Illustrator)
+#    pdv / dv  Derivada parcial / ordinaria (en modo matemático)
+#    eqs       align numerado para equilibrio / compatibilidad
+#    verif     Verificación D/C ≤ 1.00 con ratio y veredicto automáticos
+#
+#  Escapes de UltiSnips: \\ → \   ·   \{ → {   ·   \$ → $
+# ===========================================================================
+
+global !p
+def lx_math():
+	return vim.eval('vimtex#syntax#in_mathzone()') == '1'
+
+def lx_size(group, default):
+	n = int(group) if group else default
+	return max(1, min(n, 9))
+
+def lx_join_rows(snip, rows):
+	sep = ' \\\\\n' + snip.mkline('  ')
+	return sep.join(rows)
+
+def lx_num(text):
+	try:
+		return float(text.strip().replace(',', '.'))
+	except (ValueError, AttributeError):
+		return None
+endglobal
+
+# ---------------------------------------------------------------------------
+#  Matrices y vectores
+# ---------------------------------------------------------------------------
+
+snippet "\bKmat(\d?)" "Matriz de rigidez [K] n×n (Kmat, Kmat6…)" r
+\mathbf{${1:K}} =
+\begin{bmatrix}
+  `!p
+n = lx_size(match.group(1), 4)
+s = (t[1] or 'K').lower()
+rows = [' & '.join('%s_{%d%d}' % (s, i, j) for j in range(1, n + 1)) for i in range(1, n + 1)]
+snip.rv = lx_join_rows(snip, rows)`
+\end{bmatrix}$0
+endsnippet
+
+snippet "\bTmat(4|6)?" "Matriz de transformación [T] (6 pórtico 2D · 4 armadura)" r
+\mathbf{T} =
+\begin{bmatrix}
+  `!p
+n = lx_size(match.group(1), 6)
+if n == 4:
+	rows = ['c & s & 0 & 0', '-s & c & 0 & 0', '0 & 0 & c & s', '0 & 0 & -s & c']
+else:
+	rows = ['c & s & 0 & 0 & 0 & 0', '-s & c & 0 & 0 & 0 & 0', '0 & 0 & 1 & 0 & 0 & 0',
+	        '0 & 0 & 0 & c & s & 0', '0 & 0 & 0 & -s & c & 0', '0 & 0 & 0 & 0 & 0 & 1']
+snip.rv = lx_join_rows(snip, rows)`
+\end{bmatrix},
+\qquad c = \cos ${1:\theta},\; s = \sin $1$0
+endsnippet
+
+snippet "\b([A-Za-z])vec(\d?)" "Vector columna {X} (Fvec, uvec, Rvec…)" r
+\\{\mathbf{`!p snip.rv = match.group(1)`}\\} =
+\begin{Bmatrix}
+  `!p
+n = lx_size(match.group(2), 4)
+v = match.group(1)
+snip.rv = lx_join_rows(snip, ['%s_{%d}' % (v, i) for i in range(1, n + 1)])`
+\end{Bmatrix}$0
+endsnippet
+
+context "lx_math()"
+snippet kmat "Ecuación global K·u = F (en modo matemático)" w
+\mathbf{${1:K}}\,\mathbf{${2:u}} = \mathbf{${3:F}}$0
+endsnippet
+
+context "not lx_math()"
+snippet kmat "Ecuación global K·u = F" w
+\begin{equation}
+  \mathbf{${1:K}}\,\mathbf{${2:u}} = \mathbf{${3:F}}
+  \label{eq:${4:rigidez-global}}
+\end{equation}$0
+endsnippet
+
+context "not lx_math()"
+snippet kpart "Sistema K·u = F particionado (libres f / restringidos s)" w
+\begin{equation}
+  \begin{bmatrix}
+    \mathbf{K}_{${1:ff}} & \mathbf{K}_{${2:fs}} \\\\
+    \mathbf{K}_{${3:sf}} & \mathbf{K}_{${4:ss}}
+  \end{bmatrix}
+  \begin{Bmatrix}
+    \mathbf{u}_{f} \\\\
+    \mathbf{u}_{s}
+  \end{Bmatrix}
+  =
+  \begin{Bmatrix}
+    \mathbf{F}_{f} \\\\
+    \mathbf{F}_{s} + \mathbf{R}
+  \end{Bmatrix}
+  \label{eq:${5:sistema-particionado}}
+\end{equation}$0
+endsnippet
+
+# ---------------------------------------------------------------------------
+#  Tablas y figuras editoriales
+# ---------------------------------------------------------------------------
+
+context "not lx_math()"
+snippet tabeng "Tabla editorial booktabs centrada" w
+\begin{table}[${1:htbp}]
+  \centering
+  \caption{${2:Título de la tabla}}
+  \label{tab:${3:etiqueta}}
+  \begin{tabular}{${4:lcc}}
+    \toprule
+    ${5:Elemento} & ${6:Magnitud} & ${7:Unidad} \\\\
+    \midrule
+    $0 \\\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+endsnippet
+
+context "not lx_math()"
+snippet figeng "Figura en Figuras/… lista para Alt+f (Illustrator)" w
+\begin{figure}[${1:htbp}]
+  \centering
+  \includegraphics[width=0.85\textwidth]{Figuras/${2:nombre}}
+  \caption{${3:Descripción}}
+  \label{fig:$2}
+\end{figure}$0
+endsnippet
+
+# ---------------------------------------------------------------------------
+#  Cálculo
+# ---------------------------------------------------------------------------
+
+context "lx_math()"
+snippet pdv "Derivada parcial ∂a/∂b" w
+\frac{\partial ${1:f}}{\partial ${2:x}}$0
+endsnippet
+
+context "lx_math()"
+snippet dv "Derivada ordinaria da/db" w
+\frac{\mathrm{d} ${1:y}}{\mathrm{d} ${2:x}}$0
+endsnippet
+
+context "not lx_math()"
+snippet eqs "align numerado: equilibrio / compatibilidad" w
+\begin{align}
+  ${1:\sum F_x} &= ${2:0} \label{eq:${3:equilibrio}} \\\\
+  ${4:\sum F_y} &= ${5:0} \\\\
+  ${6:\sum M_A} &= ${7:0}
+\end{align}$0
+endsnippet
+
+# ---------------------------------------------------------------------------
+#  Verificación estructural (demanda / capacidad)
+# ---------------------------------------------------------------------------
+
+context "not lx_math()"
+snippet verif "Verificación D/C ≤ 1.00 (ratio y veredicto automáticos)" w
+\[
+  \frac{D}{C} = \frac{${1:M_u}}{${2:\phi M_n}}
+  = \frac{${3:0.0}}{${4:1.0}}
+  = `!p
+d, c = lx_num(t[3]), lx_num(t[4])
+if d is None or not c:
+	snip.rv = '?'
+else:
+	r = d / c
+	snip.rv = '%.2f %s 1.00 \\quad \\therefore\\ \\text{%s}' % (
+		r, '\\le' if r <= 1.0 else '>', 'Cumple' if r <= 1.0 else 'No cumple')`
+\]$0
+endsnippet

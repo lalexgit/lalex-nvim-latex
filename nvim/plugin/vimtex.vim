@@ -87,7 +87,15 @@ hi Conceal guifg=white
 "INCLUDE EXPRESSION
 "TABLE OF CONTENTS
 "FZF INTEGRATION
-nnoremap <localleader>lt :call vimtex#fzf#run()<cr>"
+" (retirado: vimtex#fzf#run requiere fzf.vim, no instalado; ocultaba el \lt nativo)
+" Índice (<leader>lt / \lt): secciones + etiquetas de figuras y tablas
+let g:vimtex_toc_config = {
+      \ 'split_pos': 'vert leftabove',
+      \ 'split_width': 42,
+      \ 'show_help': 0,
+      \ 'indent_levels': 1,
+      \ 'layer_status': {'content': 1, 'label': 1, 'todo': 1, 'include': 0},
+      \}
 "------------------------------------COMPILATION
 "------------------------------------SYNTAX CHECKING
 "------------------------------------GRAMMAR CHECKING

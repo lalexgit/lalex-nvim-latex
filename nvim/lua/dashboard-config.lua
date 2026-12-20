@@ -227,6 +227,7 @@ db.setup({
       '────────────────────────────────────────────',
       'Structural Analysis & Design',
       '',
+      'Análisis estructural  ·  LaTeX  ·  Illustrator',
       '',
 
     },
@@ -237,86 +238,37 @@ db.setup({
 
     center = {
 
-      -- Restaurar sesión
-
-      item(
-        0xf464,
-        'Restaurar sesión',
-        's',
-        'LalexLoadSession'
-      ),
-
-      -- Archivos recientes
-
-      item(
-        0xf179b,
-        'Archivos recientes',
-        'r',
-        'Telescope oldfiles'
-      ),
+      -- Sesión reciente
+      item(0xf464, 'Sesión reciente', 's', 'LalexLoadSession'),
 
       -- Buscar archivo
-
-      item(
-        0xf002,
-        'Buscar archivo',
-        'f',
-        'Telescope find_files'
-      ),
-
-      -- Explorador de archivos
-
-      item(
-        0xf07b,
-        'Explorador de archivos',
-        'e',
-        'Telescope file_browser'
-      ),
+      item(0xf002, 'Buscar archivo', 'f', 'Telescope find_files'),
 
       -- Buscar texto
+      item(0xf19a, 'Buscar texto', 'w', 'Telescope live_grep'),
 
-      item(
-        0xf19a,
-        'Buscar texto',
-        'w',
-        'Telescope live_grep'
-      ),
+      -- Archivos recientes
+      item(0xf179b, 'Archivos recientes', 'r', 'Telescope oldfiles'),
 
-      -- Nuevo archivo
+      -- Nuevo documento LaTeX (plantilla rápida)
+      item(0xe69b, 'Nuevo documento LaTeX', 'n', function()
+        require('lalex.tex').new_document()
+      end),
 
-      item(
-        0xf15b,
-        'Nuevo archivo',
-        'n',
-        'enew'
-      ),
+      -- Documentos LaTeX del proyecto
+      item(0xf02d, 'Documentos LaTeX', 't', 'LalexFindTex'),
 
-      -- Documentos LaTeX
-
-      item(
-        0xe69b,
-        'Documentos LaTeX',
-        't',
-        'LalexFindTex'
-      ),
+      -- Explorador de archivos
+      item(0xf07b, 'Explorador de archivos', 'e', 'NvimTreeToggle'),
 
       -- Configuración de Neovim
+      item(0xe615, 'Abrir configuración', 'c', 'LalexConfig'),
 
-      item(
-        0xe615,
-        'Configuración',
-        'c',
-        'LalexConfig'
-      ),
+      -- Hoja de atajos
+      item(0xf11c, 'Ayuda de atajos', 'h', 'LalexHelp'),
 
       -- Salir de Neovim
-
-      item(
-        0xf426,
-        'Salir',
-        'q',
-        'qa'
-      ),
+      item(0xf426, 'Salir', 'q', 'qa'),
 
     },
 
@@ -340,19 +292,7 @@ db.setup({
 
 })
 
--- ============================================================
--- 07. ATAJOS DE TECLADO PARA SESIONES
--- ============================================================
-
-vim.keymap.set('n', '<leader>ss', '<cmd>LalexSaveSession<CR>', {
-  silent = true,
-  desc = 'LALEX - Guardar sesión',
-})
-
-vim.keymap.set('n', '<leader>sl', '<cmd>LalexLoadSession<CR>', {
-  silent = true,
-  desc = 'LALEX - Restaurar sesión',
-})
+-- Los atajos de sesión (<leader>ss / <leader>sl) viven en lua/lalex/keymaps.lua
 
 -- ============================================================
 -- END OF LALEX DASHBOARD

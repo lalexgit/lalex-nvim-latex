@@ -9,17 +9,17 @@ local function set_buffer_options()
     if not buf then
         buf = vim.api.nvim_create_buf(false, true)
         vim.api.nvim_buf_set_name(buf, filetex)
-        vim.api.nvim_buf_set_option(buf, "buftype", "")
-        vim.api.nvim_buf_set_option(buf, "filetype", "tex")
-        -- vim.api.nvim_buf_set_option(buf, "bufhidden", "hide")
-        vim.api.nvim_buf_set_option(buf, "modifiable", true)
-        vim.api.nvim_buf_set_option(buf, "buflisted", false)
+        vim.bo[buf].buftype = ""
+        vim.bo[buf].filetype = "tex"
+        -- vim.bo[buf].bufhidden = "hide"
+        vim.bo[buf].modifiable = true
+        vim.bo[buf].buflisted = false
     end
 end
 
 -- Función para configurar las opciones de la ventana
 local function set_window_options()
-    local width, height = vim.api.nvim_get_option("columns"), vim.api.nvim_get_option("lines")
+    local width, height = vim.o.columns, vim.o.lines
     local win_height, win_width = math.ceil(height * 0.8 - 4), math.ceil(width * 0.8)
     local row, col = math.ceil((height - win_height) / 2 - 1), math.ceil((width - win_width) / 2)
 
@@ -54,7 +54,7 @@ local function set_window_options()
     }
 
     win = vim.api.nvim_open_win(buf, true, opts)
-    vim.api.nvim_win_set_option(win, "cursorline", true)
+    vim.wo[win].cursorline = true
 end
 
 
@@ -132,6 +132,6 @@ vim.cmd([[
   augroup END
 ]])
 
-vim.cmd([[nnoremap <F4> :ToggleFileTexIllustrator<CR>]])
+-- <F4> lo usa vim-floaterm (nueva terminal); este flujo queda en :ToggleFileTexIllustrator
 
 

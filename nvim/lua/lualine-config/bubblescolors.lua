@@ -8,7 +8,7 @@ local colors = {
   grey   = '#303030',
 }
 
-return = {
+return {
   normal = {
     a = { fg = colors.black, bg = colors.violet },
     b = { fg = colors.white, bg = colors.grey },

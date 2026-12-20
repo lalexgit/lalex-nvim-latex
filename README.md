@@ -9,6 +9,7 @@ Entorno portable de escritura técnica y científica en Windows 10/11 integrando
 - `illustrator/scripts/` — `LaTeX.jsx` (vectorizado con Ghostscript), `new_file_leo.jsx` y `basic_script_leo.jsx`.
 - `illustrator/simbolos/` — Biblioteca vectorial de símbolos de física y alfabeto griego.
 - `install.ps1` — Instalador automático para Windows.
+- `docs/ATAJOS.md` — Hoja completa de atajos, snippets de ingeniería estructural e interfaz.
 
 ## Requisitos
 
@@ -30,7 +31,7 @@ Entorno portable de escritura técnica y científica en Windows 10/11 integrando
    Set-ExecutionPolicy -Scope Process Bypass
    .\install.ps1
    ```
-3. Abrir `nvim` y ejecutar `:PackerSync` para descargar los plugins.
+3. Abrir `nvim` y ejecutar `:PackerSync` para descargar los plugins (también al actualizar: LALEX v2 sustituye `nvim-ts-rainbow2` por `rainbow-delimiters.nvim`).
 
 ## Atajos principales
 
@@ -40,3 +41,4 @@ Entorno portable de escritura técnica y científica en Windows 10/11 integrando
 | `Ctrl + Alt + l` | Indenta el archivo `.tex` con `latexindent` |
 | `Alt + g` | Convierte PDF a imágenes (`pdf2img`) |
 | `Archivo → Secuencias de comandos → LaTeX` | Compila LaTeX y lo inserta en curvas vectoriales en Illustrator |
+| `Espacio ?` o `:LalexHelp` | Hoja de atajos flotante (lista completa en [`docs/ATAJOS.md`](docs/ATAJOS.md)) |

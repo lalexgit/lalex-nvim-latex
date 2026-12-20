@@ -69,55 +69,41 @@ end
 -- return M
 
 -- ---------------------------------Customizing how diagnostics are displayed
+-- (API 0.11+: los signos se definen en vim.diagnostic.config, no con sign_define)
 vim.diagnostic.config({
-  virtual_text = true,
-  signs = true,
   underline = true,
-  update_in_insert = true,
+  update_in_insert = false,       -- no recalcular mientras se escribe (rendimiento)
   severity_sort = true,
-})
-
-
--- --------------------------------Change diagnostic symbols in the sign column (gutter)
-local signs = { Error = " ", Warn = " ", Hint = " ", Info = " " }
-for type, icon in pairs(signs) do
-  local hl = "DiagnosticSign" .. type
-  vim.fn.sign_define(hl, { text = icon, texthl = hl, numhl = hl })
-end
-
--- -------------------------------Print diagnostics to message area
-
-
-
--- -------------------------------Show line diagnostics automatically in hover window
-
-vim.o.updatetime = 10
-vim.cmd [[autocmd! CursorHold,CursorHoldI * lua vim.diagnostic.open_float(nil, {focus=false, scope="cursor"})]]
-
--- --------------------------------Go-to definition in a split window
-
-
--- --------------------------Show source in diagnostics
-vim.diagnostic.config({
   virtual_text = {
-    source = "always",  -- Or "if_many"
+    source = true,
+    prefix = '󱎸',
   },
   float = {
-    source = "always",  -- Or "if_many"
+    source = true,
+    border = 'rounded',
+  },
+  signs = {
+    text = {
+      [vim.diagnostic.severity.ERROR] = ' ',
+      [vim.diagnostic.severity.WARN]  = ' ',
+      [vim.diagnostic.severity.HINT]  = ' ',
+      [vim.diagnostic.severity.INFO]  = ' ',
+    },
+    numhl = {
+      [vim.diagnostic.severity.ERROR] = 'DiagnosticSignError',
+      [vim.diagnostic.severity.WARN]  = 'DiagnosticSignWarn',
+      [vim.diagnostic.severity.HINT]  = 'DiagnosticSignHint',
+      [vim.diagnostic.severity.INFO]  = 'DiagnosticSignInfo',
+    },
   },
 })
 
--- ------------------------------Change prefix/character preceding the diagnostics' virtual text
-vim.diagnostic.config({
-  virtual_text = {
-    prefix = '󱎸', -- Could be '●', '▎', 'x'
-  }
+-- -------------------------------Show line diagnostics automatically in hover window
+-- Usa 'updatetime' global (250 ms, ver settings.lua). Grupo propio para no
+-- borrar otros autocmds de CursorHold (p. ej. autoread).
+vim.api.nvim_create_autocmd('CursorHold', {
+  group = vim.api.nvim_create_augroup('LalexDiagnosticFloat', { clear = true }),
+  callback = function()
+    vim.diagnostic.open_float(nil, { focus = false, scope = 'cursor' })
+  end,
 })
-
-
-
--- ------------------------------Highlight line number instead of having icons in sign column
-
-
-
-

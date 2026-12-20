@@ -135,47 +135,39 @@ local function ins_right(component)
   table.insert(config.sections.lualine_x, component)
 end
 
--- Inserta un componente para mostrar el símbolo y color del modo actual
+local lalex = require('lalex.tex')
+
+-- ============================================================
+-- LALEX v2 · Statusline técnica
+--   izquierda: modo · archivo · estado VimTeX · diagnósticos
+--   centro:    servidor LSP
+--   derecha:   ortografía (ES) · conceal · rama Git · diff · posición
+-- ============================================================
+
+-- Barra de color del modo actual
 ins_left {
   function()
     return '▊'
   end,
   color = function()
-    return { fg = mode_color[vim.fn.mode()]} 
+    return { fg = mode_color[vim.fn.mode()] }
   end,
   padding = { left = 0, right = 1 },
 }
 
--- Inserta un componente para mostrar el nombre del archivo actual
-ins_left {
-  'filename',
-  file_status = true,
-  newfile_status = true,
-  path = 1,
-  shorting_target = 40,
-  symbols = {
-    modified = '  ',
-    readonly = '  ',
-    unnamed = 'Unnamed',
-  },
-  color = { fg = colors.fg, bg = colors.bg },
-  padding = { left = 1, right = 1 },
-}
-
--- Inserta un componente para mostrar el nombre del modo actual con letra negra
+-- Nombre del modo actual con letra negra
 ins_left {
   function()
-    local mode = vim.fn.mode()
     local mode_text = {
       n = 'NORMAL',
       i = 'INSERT',
       v = 'VISUAL',
-      [''] = 'VISUAL',
-      V = 'VISUAL',
+      ['\22'] = 'V-BLOCK',
+      V = 'V-LINE',
       c = 'COMMAND',
       s = 'SELECT',
       S = 'SELECT',
-      [''] = 'SELECT',
+      ['\19'] = 'SELECT',
       ic = 'INSERT',
       R = 'REPLACE',
       Rv = 'REPLACE',
@@ -187,112 +179,98 @@ ins_left {
       ['!'] = 'SHELL',
       t = 'TERMINAL',
     }
+    local mode = vim.fn.mode()
     return mode_text[mode] or mode
   end,
   color = function()
-    return { fg = colors.black, bg = mode_color[vim.fn.mode()] }
+    return { fg = colors.black, bg = mode_color[vim.fn.mode()], gui = 'bold' }
   end,
   padding = { left = 1, right = 1 },
 }
 
--- Inserta un componente para mostrar el tamaño del archivo si el buffer no está vacío
+-- Archivo actual (ruta relativa)
 ins_left {
-  'filesize',
-  cond = conditions.buffer_not_empty,
-  color = { fg = colors.yellow }, -- Cambia el color del tamaño del archivo a blanco
+  'filename',
+  file_status = true,
+  newfile_status = true,
+  path = 1,
+  shorting_target = 40,
+  symbols = {
+    modified = '  ',
+    readonly = '  ',
+    unnamed = 'Sin nombre',
+  },
+  color = { fg = colors.fg, bg = colors.bg, gui = 'bold' },
+  padding = { left = 1, right = 1 },
 }
 
--- Inserta un componente para mostrar la ubicación del cursor
+-- Estado de compilación VimTeX (○ inactivo · ◐ compilando · ● OK · ✗ error)
 ins_left {
-  'location',
-  color = { fg = colors.magenta, gui = 'bold' },
+  lalex.vimtex_status,
+  cond = function() return vim.b.vimtex ~= nil end,
+  color = lalex.vimtex_status_color,
 }
 
--- Inserta un componente para mostrar el progreso del archivo
-ins_left {
-  'progress',
-  color = { fg = colors.fg, gui = 'bold' },
-}
-
--- Inserta un componente para mostrar los diagnósticos de LSP
+-- Diagnósticos de LSP
 ins_left {
   'diagnostics',
   sources = { 'nvim_diagnostic' },
-  symbols = { error = ' ', warn = ' ', info = ' ' },
+  symbols = { error = ' ', warn = ' ', info = ' ' },
   diagnostics_color = {
-    color_error = { fg = colors.red },
-    color_warn = { fg = colors.yellow },
-    color_info = { fg = colors.cyan },
+    error = { fg = colors.red },
+    warn = { fg = colors.yellow },
+    info = { fg = colors.cyan },
   },
 }
 
--- Inserta un separador central
+-- Separador central
 ins_left {
   function()
     return '%='
   end,
 }
 
--- Inserta un componente para mostrar el nombre del servidor LSP activo
+-- Servidor LSP activo en el buffer
 ins_left {
   function()
-    local msg = '󱃞 '
-    local buf_ft = vim.api.nvim_buf_get_option(0, 'filetype')
-    local clients = vim.lsp.get_active_clients()
-    if next(clients) == nil then
-      return msg
+    local clients = vim.lsp.get_clients({ bufnr = 0 })
+    if #clients == 0 then
+      return ''
     end
+    local names = {}
     for _, client in ipairs(clients) do
-      local filetypes = client.config.filetypes
-      if filetypes and vim.fn.index(filetypes, buf_ft) ~= -1 then
-        return client.name
-      end
+      table.insert(names, client.name)
     end
-    return msg
+    return table.concat(names, ',')
   end,
-  icon = ' :',
-  color = { fg = colors.fg, gui = 'bold' },
-}
-
--- Inserta un componente para mostrar la codificación del archivo si la ventana es lo suficientemente ancha
-ins_right {
-  'o:encoding',
-  fmt = string.upper,
+  icon = ' ',
+  color = { fg = colors.fg },
   cond = conditions.hide_in_width,
-  color = function()
-    return {
-      fg = mode_color[vim.fn.mode()],  -- Cambia el color del primer plano según el modo
-      bg = nil,  -- No aplica color de fondo
-      gui = 'bold'
-    }
-  end,
 }
 
--- Inserta un componente para mostrar el formato del archivo
+-- Ortografía activa (ES)
 ins_right {
-  'fileformat',
-  fmt = string.upper,
-  icons_enabled = true,
-  color = function()
-    return {
-      fg = mode_color[vim.fn.mode()],  -- Cambia el color del texto según el modo
-      bg = nil,  -- No aplica color de fondo
-      gui = 'bold'
-    }
-  end,
+  lalex.spell_status,
+  color = { fg = colors.cyan, gui = 'bold' },
 }
 
--- Inserta un componente para mostrar la rama de Git
+-- Conceal activo en LaTeX
+ins_right {
+  lalex.conceal_status,
+  color = { fg = colors.violet },
+}
+
+-- Rama de Git
 ins_right {
   'branch',
-  icon = '',
+  icon = '',
   color = { fg = colors.violet, gui = 'bold' },
 }
 
--- Inserta un componente para mostrar las diferencias en el archivo si la ventana es lo suficientemente ancha
+-- Diferencias del archivo
 ins_right {
   'diff',
-  symbols = { added = ' ', modified = '󰝤 ', removed = ' ' },
+  symbols = { added = ' ', modified = '󰝤 ', removed = ' ' },
   diff_color = {
     added = { fg = colors.green },
     modified = { fg = colors.orange },
@@ -300,6 +278,42 @@ ins_right {
   },
   cond = conditions.hide_in_width,
 }
+
+-- Posición del cursor y progreso
+ins_right {
+  'location',
+  color = { fg = colors.magenta, gui = 'bold' },
+}
+
+ins_right {
+  'progress',
+  color = { fg = colors.fg },
+}
+
+-- Codificación y formato (solo en ventanas anchas)
+ins_right {
+  'o:encoding',
+  fmt = string.upper,
+  cond = conditions.hide_in_width,
+  color = { fg = colors.fg },
+}
+
+ins_right {
+  'fileformat',
+  icons_enabled = true,
+  cond = conditions.hide_in_width,
+  color = { fg = colors.fg },
+}
+
+-- Refresco más ágil del estado de compilación
+config.options.refresh = { statusline = 500 }
+vim.api.nvim_create_autocmd('User', {
+  group = vim.api.nvim_create_augroup('LalexStatusVimtex', { clear = true }),
+  pattern = { 'VimtexEventCompileStarted', 'VimtexEventCompileSuccess', 'VimtexEventCompileFailed', 'VimtexEventCompileStopped' },
+  callback = function()
+    pcall(lualine.refresh, { place = { 'statusline' } })
+  end,
+})
 
 -- Configura lualine con la configuración actual
 lualine.setup(config)

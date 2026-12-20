@@ -1,47 +1,30 @@
--- -----------------------------------Setup lspconfig.
-local capabilities = require('cmp_nvim_lsp').default_capabilities(vim.lsp.protocol.make_client_capabilities())
--- Replace <YOUR_LSP_SERVER> with each lsp server you've enabled.
-require'lspconfig'.html.setup {
-  capabilities = capabilities
-}
+-- ============================================================
+-- LALEX · Servidores LSP (API nativa vim.lsp.config, Neovim 0.11+)
+-- nvim-lspconfig aporta solo las definiciones base (directorio lsp/).
+-- ============================================================
 
-require'lspconfig'.texlab.setup {
-  capabilities = capabilities,
-  cmd = { "texlab" },
-  filetypes = { "tex", "bib", "sty", "latex", "cls"},
-}
+local capabilities = require('cmp_nvim_lsp').default_capabilities(
+  vim.lsp.protocol.make_client_capabilities()
+)
 
---[[ require'lspconfig'.ltex.setup{
-  capabilities = capabilities
-} ]]
+-- Capacidades comunes a todos los servidores
+vim.lsp.config('*', { capabilities = capabilities })
 
-require'lspconfig'.pyright.setup{
-  capabilities = capabilities
-}
+-- Ajustes propios de TexLab
+vim.lsp.config('texlab', require('lsp.texlab'))
 
-require'lspconfig'.ts_ls.setup{
-  capabilities = capabilities
-}
+-- Servidores deseados. Solo se habilitan los que están instalados:
+-- evita errores al abrir archivos y no gasta tiempo en ejecutables ausentes.
+local servers = { 'texlab', 'html', 'cssls', 'pyright', 'ts_ls', 'bashls', 'vimls' }
+-- 'ltex' (gramática) se puede añadir aquí si se instala ltex-ls.
 
-require'lspconfig'.bashls.setup{
-  capabilities = capabilities
-}
+local enabled = {}
+for _, name in ipairs(servers) do
+  local cfg = vim.lsp.config[name]
+  local cmd = cfg and cfg.cmd
+  if type(cmd) == 'table' and cmd[1] and vim.fn.executable(cmd[1]) == 1 then
+    table.insert(enabled, name)
+  end
+end
 
-require'lspconfig'.vimls.setup{
-  capabilities = capabilities
-}
-
-require'lspconfig'.cssls.setup{
-  capabilities = capabilities
-}
-
--- require'lspconfig'.sumneko_lua.setup{
---   capabilities = capabilities
--- }
-
--- require'lspconfig'.zeta_note.setup{
-  -- capabilities = capabilities
--- }
-
-
-
+vim.lsp.enable(enabled)

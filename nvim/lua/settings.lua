@@ -6,8 +6,12 @@ vim.wo.foldmethod = 'syntax'
 -- Work with several buffers
 vim.o.hidden = true
 
--- Nice Time
-vim.o.updatetime = 300
+-- Nice Time (CursorHold/diagnósticos/gitsigns sin saturar la CPU)
+vim.o.updatetime = 250
+
+-- Espera de combinaciones de teclas (<leader>, which-key)
+vim.o.timeoutlen = 350
+vim.o.ttimeoutlen = 10
 
 -- Tabs to Spaces
 vim.o.expandtab = true
@@ -130,8 +134,8 @@ local wildignored = {
 -- vim.o.wildmode = 'longest:full,full'
 
 -- Minimal number of screen lines to keep above and below the cursor
-vim.o.scrolloff = 1
-vim.o.sidescrolloff = 1
+vim.o.scrolloff = 6
+vim.o.sidescrolloff = 4
 
 -- RipGrep needed
 vim.o.grepprg = 'rg --vimgrep --no-heading --hidden --smart-case --no-ignore-vcs'
@@ -152,13 +156,16 @@ vim.cmd('filetype plugin indent on')
 -- Visually select and copy without line numbers
 -- vim.o.mouse = 'a'
 vim.cmd('set mouse+=a')
-vim.cmd([[
-  " trigger `autoread` when files changes on disk
-  set autoread
-  autocmd FocusGained,BufEnter,CursorHold,CursorHoldI * if mode() != 'c' | checktime | endif
-  " notification after file change
-  \ echohl WarningMsg | echo "File changed on disk. Buffer reloaded." | echohl None
-]])
+-- trigger `autoread` when files changes on disk
+vim.o.autoread = true
+vim.api.nvim_create_autocmd({ 'FocusGained', 'BufEnter', 'CursorHold', 'CursorHoldI' }, {
+  group = vim.api.nvim_create_augroup('LalexAutoread', { clear = true }),
+  callback = function()
+    if vim.fn.mode() ~= 'c' and vim.fn.getcmdwintype() == '' then
+      vim.cmd('silent! checktime')
+    end
+  end,
+})
 
 -- Don't redraw while executing macros
 vim.o.ttyfast = true
@@ -171,3 +178,59 @@ vim.g.history = 1000
 
 -- Add chars to '%'
 vim.bo.matchpairs = "(:),{:},[:],<:>,':',$:$"
+
+-- ============================================================
+-- LALEX v2 · Interfaz sobria de ingeniería
+-- ============================================================
+
+-- Números híbridos y referencia visual de la línea actual
+vim.o.number = true
+vim.o.relativenumber = true
+vim.o.cursorline = true
+vim.o.cursorlineopt = 'number,line'
+vim.o.signcolumn = 'yes'        -- evita saltos de texto con gitsigns/diagnósticos
+
+-- Párrafos largos: ajuste por palabras, respetando sangría
+vim.o.wrap = true
+vim.o.linebreak = true
+vim.o.breakindent = true
+vim.o.breakindentopt = 'shift:2,sbr'
+vim.o.showbreak = '↪ '
+
+-- Ventanas y menús
+vim.o.splitbelow = true
+vim.o.splitright = true
+vim.o.pumheight = 12
+vim.o.showmode = false          -- el modo lo muestra la statusline
+
+-- Ortografía: español por defecto (se activa con <leader>ls)
+vim.o.spelllang = 'es'
+
+-- Conceal LaTeX: activo fuera de la línea del cursor; la línea actual
+-- siempre se despliega (concealcursor vacío) para editar sin tropiezos.
+vim.o.conceallevel = 2
+vim.o.concealcursor = ''
+
+-- Quickfix compacta (errores de VimTeX, grep, diagnósticos)
+vim.api.nvim_create_autocmd('FileType', {
+  group = vim.api.nvim_create_augroup('LalexQuickfix', { clear = true }),
+  pattern = 'qf',
+  callback = function(ev)
+    local win = vim.fn.bufwinid(ev.buf)
+    if win == -1 then return end
+    vim.wo[win].wrap = false
+    vim.wo[win].relativenumber = false
+    vim.wo[win].cursorline = true
+    vim.wo[win].signcolumn = 'no'
+    local items = #vim.fn.getqflist()
+    vim.api.nvim_win_set_height(win, math.max(3, math.min(items, 8)))
+  end,
+})
+
+-- Resaltado breve al copiar y pegar (vim.hl.hl_op reemplaza a on_yank en 0.13)
+vim.api.nvim_create_autocmd({ 'TextYankPost', 'TextPutPost' }, {
+  group = vim.api.nvim_create_augroup('LalexYank', { clear = true }),
+  callback = function()
+    vim.hl.hl_op({ timeout = 150 })
+  end,
+})

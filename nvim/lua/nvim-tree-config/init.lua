@@ -7,7 +7,8 @@ local function my_on_attach(bufnr)
   -- custom mappings
   vim.keymap.set('n', '<C-]>',   api.tree.change_root_to_node,        opts('CD'))
   vim.keymap.set('n', '<C-e>',   api.node.open.replace_tree_buffer,   opts('Open: In Place'))
-  vim.keymap.set('n', '<C-k>',   api.node.show_info_popup,            opts('Info'))
+  -- Info en 'gi' (no <C-k>): <C-k> se usa para ir a la ventana superior
+  vim.keymap.set('n', 'gi',      api.node.show_info_popup,            opts('Info'))
   vim.keymap.set('n', '<C-r>',   api.fs.rename_sub,                   opts('Rename: Omit Filename'))
   vim.keymap.set('n', '<C-t>',   api.node.open.tab,                   opts('Open: New Tab'))
   vim.keymap.set('n', '<C-v>',   api.node.open.vertical,              opts('Open: Vertical Split'))

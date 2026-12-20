@@ -152,7 +152,8 @@ require('packer').startup({function()
     }) ]]
     -- modules ts
     -- use('p00f/nvim-ts-rainbow') -- discontinuado en vez de esto se utiliza nvim-ts-rainbow2
-    use 'HiPhish/nvim-ts-rainbow2'
+    -- use 'HiPhish/nvim-ts-rainbow2' -- archivado; falla en Neovim 0.13 (for_each_child)
+    use 'HiPhish/rainbow-delimiters.nvim'
     -- use 'windwp/nvim-ts-autotag'
     use 'nvim-treesitter/playground'
     use 'tree-sitter/tree-sitter-regex'
