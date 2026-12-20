@@ -4,7 +4,7 @@ Entorno portable de escritura técnica y científica en Windows 10/11 integrando
 
 ## Estructura del repositorio
 
-- `nvim/` — Configuración de Neovim, dashboard LALEX, UltiSnips, puente Python con Illustrator (`scripts/illustrator-figuresLeo.py`) y búsqueda inversa de SumatraPDF (`vimtex_inverse.pyw`).
+- `nvim/` — Configuración de Neovim, dashboard LALEX, UltiSnips, puente Python con Illustrator (`scripts/illustrator-figuresLeo.py`), búsqueda inversa de SumatraPDF (`vimtex_inverse.pyw`) y limpieza de compilaciones `latexmk` huérfanas en Windows (`scripts/latexmk-huerfanos.ps1`).
 - `latex/.latexmkrc` — Configuración de `latexmk`.
 - `illustrator/scripts/` — Scripts `.jsx` (ExtendScript, ECMAScript 3):
   - `new_file_leo.jsx` — figura nueva en mm, CMYK, con capas de ingeniería (`01_Grilla_y_Ejes` … `06_Texto_LaTeX`).
@@ -12,7 +12,9 @@ Entorno portable de escritura técnica y científica en Windows 10/11 integrando
   - `exportar_figura_latex.jsx` — ajusta la mesa al dibujo (+1.5 mm) y guarda el PDF para `\includegraphics`.
   - `LALEX_Generar_Simbolos_Estructurales.jsx` — genera 106 símbolos estructurales (apoyos, cargas, vínculos, ejes y la notación de los exámenes).
   - `basic_script_leo.jsx` — documento en blanco con medidas exactas en mm.
-- `illustrator/simbolos/` — Bibliotecas de símbolos (`.ai`) de física y alfabeto griego.
+- `illustrator/simbolos/` — Bibliotecas de símbolos (`.ai`) que `install.ps1` copia al panel Símbolos de Illustrator:
+  - `simbolos_estructurales_lalex.ai` — los 106 símbolos estructurales LALEX que genera `LALEX_Generar_Simbolos_Estructurales.jsx`.
+  - `simbolos de física.ai` — símbolos de física y alfabeto griego.
 - `install.ps1` — Instalador con verificación de prerrequisitos y modo `-DryRun`.
 - `sync.ps1` — Sincroniza los cambios del equipo hacia el repositorio (inverso del instalador).
 - `tools/verificar.ps1` — Verificación automatizada (sintaxis, ES3, rutas portables).
@@ -55,9 +57,18 @@ Entorno portable de escritura técnica y científica en Windows 10/11 integrando
    ```text
    "C:\...\pythonw.exe" "%LOCALAPPDATA%\nvim\vimtex_inverse.pyw" %l "%f"
    ```
-6. En Illustrator: `Archivo → Secuencias de comandos → LALEX_Generar_Simbolos_Estructurales` y guardar la biblioteca que propone (ver la guía).
+6. En Illustrator, reinicia el programa: la biblioteca `simbolos_estructurales_lalex.ai` ya la copió el instalador y aparece en `Panel Símbolos → Bibliotecas de símbolos → Definido por el usuario`. Solo hace falta ejecutar `LALEX_Generar_Simbolos_Estructurales` si cambias el generador (ver la [guía](docs/GUIA_GRAFICAS_ESTRUCTURALES.md)).
 
 ## Mantener el repositorio al día
+
+Para llevar a esta PC los cambios subidos desde otra:
+
+```powershell
+git pull
+.\install.ps1
+```
+
+Después reinicia Neovim e Illustrator. `:PackerSync` solo hace falta si cambió la lista de plugins.
 
 Si editas la configuración directamente en el equipo (`%LOCALAPPDATA%\nvim`, `~\.latexmkrc`, scripts de Illustrator o bibliotecas de símbolos):
 
@@ -100,3 +111,12 @@ Antes de hacer commit puedes comprobar todo con:
 | `ILLUSTRATOR_EXE` | Ruta a `Illustrator.exe` si no está en `Program Files\Adobe` |
 | `LALEX_JSX_DIR` | Carpeta con `new_file_leo.jsx` si no se instaló en Illustrator |
 | `LALEX_ILLUSTRATOR_DRY=1` | `Alt + f` informa lo que haría sin abrir Illustrator (pruebas) |
+
+## Solución de problemas
+
+| Síntoma | Causa y solución |
+| :--- | :--- |
+| La quickfix muestra `(file io): fflush() failed (Invalid argument)` y `Fatal error occurred, no output PDF file produced!`, el PDF no se actualiza o compila «a la segunda» | Un `latexmk -pvc` huérfano de una sesión anterior (Neovim cerrado con la X de la terminal) sigue vigilando el `.tex` y su salida ya no existe. LALEX lo cierra solo al iniciar la compilación con `Espacio lc`; `:VimtexStop` y salir con `:q` ya detienen el árbol completo. Si persiste: `:VimtexStop`, `:VimtexClean` y `Espacio lc`. |
+| La figura del PDF no coincide con la de `Figuras\` | El PDF no se ha recompilado (ver la fila anterior). La figura se lee siempre de `Figuras\`; no hay copias en `build\`. |
+
+Más casos de Illustrator, `LaTeX.jsx` y SumatraPDF en la [guía de gráficas](docs/GUIA_GRAFICAS_ESTRUCTURALES.md#9-solución-de-problemas).

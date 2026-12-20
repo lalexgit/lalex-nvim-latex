@@ -5,11 +5,11 @@ Flujo para dibujar vigas, pórticos, cargas y diagramas en Adobe Illustrator con
 ## 1. Preparación (una sola vez)
 
 1. Instala el entorno (ver [README](../README.md)): `.\install.ps1 -DryRun` y después `.\install.ps1` en PowerShell **como Administrador**, para que los `.jsx` queden en `Archivo → Secuencias de comandos`.
-2. En Illustrator ejecuta `Archivo → Secuencias de comandos → LALEX_Generar_Simbolos_Estructurales`.
-   - Se crea el muestrario y los 106 símbolos quedan en `Ventana → Símbolos`.
-   - Al final el script ofrece guardar la biblioteca como `simbolos_estructurales_lalex.ai` en la carpeta de Símbolos del usuario (`%APPDATA%\Adobe\Adobe Illustrator <NN> Settings\<idioma>\x64\Símbolos`). Acepta, o guárdala tú allí con `Archivo → Guardar como`.
-   - Reinicia Illustrator. A partir de ahí está en `Panel Símbolos → Bibliotecas de símbolos → Definido por el usuario → simbolos_estructurales_lalex`.
-3. Opcional: `.\sync.ps1` copia esa biblioteca al repositorio (`illustrator\simbolos\`) para tenerla en todas tus PC.
+2. Reinicia Illustrator. `install.ps1` ya copió `illustrator\simbolos\simbolos_estructurales_lalex.ai` (106 símbolos) a la carpeta de Símbolos del usuario (`%APPDATA%\Adobe\Adobe Illustrator <NN> Settings\<idioma>\x64\Símbolos`): está en `Panel Símbolos → Bibliotecas de símbolos → Definido por el usuario → simbolos_estructurales_lalex`.
+3. Solo si cambias el generador, vuelve a crear la biblioteca:
+   - En Illustrator ejecuta `Archivo → Secuencias de comandos → LALEX_Generar_Simbolos_Estructurales`. Se crea el muestrario y los símbolos quedan en `Ventana → Símbolos`.
+   - Al final el script ofrece guardar `simbolos_estructurales_lalex.ai` en esa carpeta de Símbolos. Acepta y reinicia Illustrator.
+   - `.\sync.ps1` copia la biblioteca nueva al repositorio (`illustrator\simbolos\`) para tenerla en todas tus PC.
 
 ## 2. Flujo de trabajo
 
@@ -187,3 +187,4 @@ Si `pdflatex` falla, el script muestra el error del `.log` y la línea de tu có
 | La mesa de trabajo incluye cosas que no deberían salir | Oculta esas capas u objetos antes de `exportar_figura_latex`; solo se mide lo visible. |
 | Aviso de pdfTeX «multiple pdfs with page group» | Inofensivo (transparencias). En pdfLaTeX: `\pdfsuppresswarningpagegroup=1`; en LuaLaTeX: `\pdfvariable suppresswarningpagegroup=1`. |
 | La búsqueda inversa no salta | Revisa la línea de SumatraPDF que muestra `install.ps1` y el registro `%TEMP%\lalex_vimtex_inverse.log`. |
+| La figura nueva no aparece en el PDF y la quickfix dice `fflush() failed (Invalid argument)` | Un `latexmk` huérfano de una sesión anterior impide recompilar. Pulsa `Espacio lc`: LALEX lo cierra y compila. Si persiste: `:VimtexStop`, `:VimtexClean` y `Espacio lc` (ver el [README](../README.md#solución-de-problemas)). |
