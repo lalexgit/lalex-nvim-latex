@@ -192,3 +192,61 @@ let g:vimtex_syntax_packages = {
           \}
 
 autocmd User VimtexEventViewReverse normal! zOzz
+
+" ------------------------------------------------------------------
+" Windows: detener latexmk con todo su árbol y limpiar huérfanos
+" ------------------------------------------------------------------
+" jobstop() solo mata el cmd.exe que lanzó Neovim; el latexmk -pvc de
+" dentro seguía vivo, sin salida, y en cada guardado LuaTeX fallaba con
+" «fflush() failed (Invalid argument)» y pisaba build\*.log.
+if has('win32')
+  let s:lalex_huerfanos_ps1 = expand('<sfile>:p:h:h') . '\scripts\latexmk-huerfanos.ps1'
+
+  function! s:lalex_kill_tree() abort dict
+    try
+      let l:pid = jobpid(self.job)
+    catch
+      let l:pid = 0
+    endtry
+    if l:pid > 0
+      call system(['taskkill', '/PID', string(l:pid), '/T', '/F'])
+    endif
+    call jobstop(self.job)
+  endfunction
+
+  function! s:lalex_limpiar_huerfanos(compiler) abort
+    if system(['tasklist', '/FI', 'IMAGENAME eq latexmk.exe', '/NH']) !~? 'latexmk'
+      return
+    endif
+    let l:nombre = fnamemodify(get(a:compiler.file_info, 'target', b:vimtex.tex), ':t')
+    let l:salida = systemlist(['powershell', '-NoProfile', '-NonInteractive',
+          \ '-ExecutionPolicy', 'Bypass', '-File', s:lalex_huerfanos_ps1, '-Nombre', l:nombre])
+    let l:cerrados = filter(l:salida, {_, v -> v =~# '^\d\+\r\=$'})
+    if !empty(l:cerrados)
+      call vimtex#log#info('Cerrados latexmk huérfanos de ' . l:nombre . ': '
+            \ . join(map(l:cerrados, {_, v -> trim(v)}), ', '))
+    endif
+  endfunction
+
+  function! s:lalex_start(...) abort dict
+    call s:lalex_limpiar_huerfanos(self)
+    return call(self._lalex_start, a:000, self)
+  endfunction
+
+  function! s:lalex_parchear_compilador() abort
+    let l:c = get(get(b:, 'vimtex', {}), 'compiler', {})
+    if empty(l:c) || has_key(l:c, '_lalex_start') || !has_key(l:c, 'start')
+      return
+    endif
+    let l:c._lalex_start = l:c.start
+    let l:c.start = function('s:lalex_start')
+    if has('nvim')
+      let l:c.kill = function('s:lalex_kill_tree')
+    endif
+  endfunction
+
+  augroup lalex_vimtex_windows
+    autocmd!
+    autocmd User VimtexEventInitPost call s:lalex_parchear_compilador()
+  augroup END
+endif
