@@ -226,7 +226,6 @@ require('packer').startup({function()
       requires = {
         'MunifTanjim/nui.nvim',
         'rcarriga/nvim-notify',
-        ''
       }
     }
 
