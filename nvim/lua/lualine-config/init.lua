@@ -103,8 +103,9 @@ local config = {
     component_separators = '',
     section_separators = '',
     theme = {
-      normal = { c = { fg = colors.fg, bg = colors.bg } }, -- Fondo verde, letra negra
-      inactive = { c = { fg = colors.fg, bg = colors.bg } },
+      -- b (archivo + modo) con los mismos colores que c
+      normal = { b = { fg = colors.fg, bg = colors.bg }, c = { fg = colors.fg, bg = colors.bg } },
+      inactive = { b = { fg = colors.fg, bg = colors.bg }, c = { fg = colors.fg, bg = colors.bg } },
     },
   },
   sections = {
@@ -125,6 +126,13 @@ local config = {
   },
 }
 
+-- Inserta un componente fijo a la izquierda (lualine_b). lualine pone el
+-- punto de recorte (%<) al inicio de lualine_c: en ventanas estrechas se
+-- recorta lo que va después (VimTeX, LSP…) y archivo + modo siempre se ven.
+local function ins_fixed(component)
+  table.insert(config.sections.lualine_b, component)
+end
+
 -- Inserta un componente en la sección izquierda de lualine_c
 local function ins_left(component)
   table.insert(config.sections.lualine_c, component)
@@ -139,57 +147,13 @@ local lalex = require('lalex.tex')
 
 -- ============================================================
 -- LALEX v2 · Statusline técnica
---   izquierda: modo · archivo · estado VimTeX · diagnósticos
+--   izquierda: archivo · modo (bloque de color, en español) · estado VimTeX · diagnósticos
 --   centro:    servidor LSP
 --   derecha:   ortografía (ES) · conceal · rama Git · diff · posición
 -- ============================================================
 
--- Barra de color del modo actual
-ins_left {
-  function()
-    return '▊'
-  end,
-  color = function()
-    return { fg = mode_color[vim.fn.mode()] }
-  end,
-  padding = { left = 0, right = 1 },
-}
-
--- Nombre del modo actual con letra negra
-ins_left {
-  function()
-    local mode_text = {
-      n = 'NORMAL',
-      i = 'INSERT',
-      v = 'VISUAL',
-      ['\22'] = 'V-BLOCK',
-      V = 'V-LINE',
-      c = 'COMMAND',
-      s = 'SELECT',
-      S = 'SELECT',
-      ['\19'] = 'SELECT',
-      ic = 'INSERT',
-      R = 'REPLACE',
-      Rv = 'REPLACE',
-      cv = 'COMMAND',
-      ce = 'COMMAND',
-      r = 'HIT-ENTER',
-      rm = 'HIT-ENTER',
-      ['r?'] = 'HIT-ENTER',
-      ['!'] = 'SHELL',
-      t = 'TERMINAL',
-    }
-    local mode = vim.fn.mode()
-    return mode_text[mode] or mode
-  end,
-  color = function()
-    return { fg = colors.black, bg = mode_color[vim.fn.mode()], gui = 'bold' }
-  end,
-  padding = { left = 1, right = 1 },
-}
-
 -- Archivo actual (ruta relativa)
-ins_left {
+ins_fixed {
   'filename',
   file_status = true,
   newfile_status = true,
@@ -201,6 +165,50 @@ ins_left {
     unnamed = 'Sin nombre',
   },
   color = { fg = colors.fg, bg = colors.bg, gui = 'bold' },
+  padding = { left = 1, right = 1 },
+}
+
+-- Bloque del modo, justo después del archivo: barra de color + nombre
+ins_fixed {
+  function()
+    return '▊'
+  end,
+  color = function()
+    return { fg = mode_color[vim.fn.mode()] }
+  end,
+  padding = { left = 0, right = 1 },
+}
+
+-- Nombre del modo actual (español) con letra negra sobre el color del modo
+ins_fixed {
+  function()
+    local mode_text = {
+      n = 'NORMAL',
+      i = 'INSERTA',
+      v = 'VISUAL',
+      ['\22'] = 'V-BLOQUE',
+      V = 'V-LÍNEA',
+      c = 'COMANDO',
+      s = 'SELECCIÓN',
+      S = 'SELECCIÓN',
+      ['\19'] = 'SELECCIÓN',
+      ic = 'INSERTA',
+      R = 'REEMPLAZAR',
+      Rv = 'REEMPLAZAR',
+      cv = 'COMANDO',
+      ce = 'COMANDO',
+      r = 'ENTER',
+      rm = 'MÁS',
+      ['r?'] = 'CONFIRMAR',
+      ['!'] = 'SHELL',
+      t = 'TERMINAL',
+    }
+    local mode = vim.fn.mode()
+    return mode_text[mode] or mode
+  end,
+  color = function()
+    return { fg = colors.black, bg = mode_color[vim.fn.mode()], gui = 'bold' }
+  end,
   padding = { left = 1, right = 1 },
 }
 

@@ -167,7 +167,7 @@ Archivo: [`nvim/UltiSnips/tex/ingenieria_estructural.snippets`](../nvim/UltiSnip
 | Elemento | Comportamiento |
 |---|---|
 | Dashboard | Banner LALEX con accesos: `s` sesión reciente · `f` buscar archivo · `w` buscar texto · `r` recientes · `n` nuevo documento LaTeX (plantilla) · `t` documentos LaTeX · `e` explorador · `c` configuración · `h` ayuda de atajos · `q` salir |
-| Statusline (lualine) | Modo · archivo · estado VimTeX (`○ TeX` inactivo, `◐ compilando`, `● TeX OK`, `✗ TeX error`) · diagnósticos · servidor LSP · ortografía (`󰓆 ES`) · `∑ conceal` · rama Git · diff · posición |
+| Statusline (lualine) | Archivo · modo en español sobre su color (`NORMAL` verde, `INSERTA` amarillo, `VISUAL` / `V-LÍNEA` / `V-BLOQUE` azul, `COMANDO` morado; también `REEMPLAZAR`, `TERMINAL`); en ventanas estrechas se recorta lo que sigue, nunca el archivo ni el modo · estado VimTeX (`○ TeX` inactivo, `◐ compilando`, `● TeX OK`, `✗ TeX error`) · diagnósticos · servidor LSP · ortografía (`󰓆 ES`) · `∑ conceal` · rama Git · diff · posición |
 | Conceal | Activo en `.tex` (`conceallevel=2`); la línea del cursor siempre se muestra como código (`concealcursor=""`). `Espacio lx` lo alterna |
 | Números | Híbridos (`number` + `relativenumber`), `cursorline`, `signcolumn=yes`, `scrolloff=6` |
 | Párrafos | `wrap` + `linebreak` + `breakindent` con marca `↪` en líneas continuadas |
