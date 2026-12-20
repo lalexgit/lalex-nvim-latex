@@ -20,6 +20,16 @@
 //     linea de corte A-A, quiebre de barra, sistemas X-Y y X-Y-Z, ejes locales
 //     1-2-3 (colores LALEX), centro de masa CM, centro de rigidez CR, cota y
 //     nivel.
+//   * Notacion de los examenes (LALEX-doc/examenes): apoyos inclinados, en
+//     muro y colgados, rodillos, patin contra muro, apoyos con resorte,
+//     resortes biaxiales, giro impuesto; rotulas con resorte, resortes entre
+//     barras y entre nudos, links LALEX, bielas, cruces sin conexion, nudo
+//     rigido; cargas inclinadas, distribuidas local, axial, proyectada,
+//     compuesta y lateral, temperatura uniforme y gradiente, error por
+//     flexion, vector momento, torsor y redundantes X; GDL, numeracion de
+//     barras y nudos, orientacion i-j, deformada, convencion de signos;
+//     angulos, ejes entrante y saliente, cortes, cotas, centroide; columnas,
+//     placas, porticos y diafragmas en planta, seccion b x h.
 // Estilo editorial: trazo base 1 pt, achurados 0.5 pt a 45 grados, negro puro
 // K100 y acentos discretos (colores de ejes y de diagramas de LALEX).
 // Los apoyos, cargas y vinculos se registran con el punto de referencia en el
@@ -285,20 +295,24 @@ function triangulo(g, conPasador) {
     }
 }
 
-function sApoyoFijo(g) {
+function sApoyoFijo(g, sinAncla) {
     tierra(g, 4.6, -TRI_H);
     triangulo(g, true);
-    ancla(g, 5, TRI_H + ACHURADO_PROF + 0.3);
+    if (!sinAncla) {
+        ancla(g, 5, TRI_H + ACHURADO_PROF + 0.3);
+    }
 }
 
-function sApoyoMovil(g) {
+function sApoyoMovil(g, sinAncla) {
     var r = 0.75;
     var yT = -TRI_H - 2 * r;
     tierra(g, 4.6, yT);
     circulo(g, -1.5, -TRI_H - r, r, COL.blanco, 0.75, COL.negro);
     circulo(g, 1.5, -TRI_H - r, r, COL.blanco, 0.75, COL.negro);
     triangulo(g, true);
-    ancla(g, 5, -yT + ACHURADO_PROF + 0.3);
+    if (!sinAncla) {
+        ancla(g, 5, -yT + ACHURADO_PROF + 0.3);
+    }
 }
 
 function sEmpotradoH(g) {
@@ -328,7 +342,7 @@ function sPatin(g) {
 }
 
 // Zigzag de resorte entre (x1, y1) y (x2, y2): tramos rectos + n medias ondas
-function zigzag(g, x1, y1, x2, y2, n, amp, recto, w) {
+function zigzag(g, x1, y1, x2, y2, n, amp, recto, w, col) {
     var dx = x2 - x1;
     var dy = y2 - y1;
     var L = Math.sqrt(dx * dx + dy * dy);
@@ -347,7 +361,7 @@ function zigzag(g, x1, y1, x2, y2, n, amp, recto, w) {
     }
     pts.push([x2 - ux * recto, y2 - uy * recto]);
     pts.push([x2, y2]);
-    linea(g, pts, w || W_BASE, COL.negro, null);
+    linea(g, pts, w || W_BASE, col || COL.negro, null);
 }
 
 function sApoyoElasticoLineal(g) {
@@ -380,9 +394,9 @@ function nodosEspiral(r0, r1, vueltas, a0) {
     return nodos;
 }
 
-function espiral(g, rExt, vueltas, aInicio) {
+function espiral(g, rExt, vueltas, aInicio, col) {
     var nodos = nodosEspiral(0.45, rExt, vueltas, aInicio);
-    curva(g, nodos, false, null, W_BASE, COL.negro, null);
+    curva(g, nodos, false, null, W_BASE, col || COL.negro, null);
     return nodos[nodos.length - 1];
 }
 
@@ -715,6 +729,691 @@ function sNivel(g) {
     texto(g, "N +0.00", 2.4, 1.2, 7, Justification.LEFT, COL.negro, "rotulo", null);
 }
 
+// ============================================================================
+// Notacion de los examenes (LALEX-doc/examenes: UNASAM AE1/AE2 y LALEX 01-02)
+// ============================================================================
+
+// ---------------------------------------------------------------- auxiliares
+// Dibuja fn() en un marco local girado ang grados alrededor de (x, y)
+function conGiro(x, y, ang, fn) {
+    var o = { ox: T.ox, oy: T.oy, c: T.c, s: T.s };
+    var p = P(x, y);
+    var a = Math.atan2(o.s, o.c) + ang * DEG;
+    T.ox = p[0] / MM;
+    T.oy = p[1] / MM;
+    T.c = Math.cos(a);
+    T.s = Math.sin(a);
+    try {
+        fn();
+    } finally {
+        T.ox = o.ox;
+        T.oy = o.oy;
+        T.c = o.c;
+        T.s = o.s;
+    }
+}
+
+function punto(g, x, y, r) {
+    return circulo(g, x, y, r, COL.negro, 0, COL.negro);
+}
+
+// Curva suave por los puntos dados (Catmull-Rom convertida a Bezier)
+function suave(g, pts, w, col, opc) {
+    var nodos = [];
+    var i, a, b, tx, ty;
+    for (i = 0; i < pts.length; i++) {
+        a = pts[i > 0 ? i - 1 : i];
+        b = pts[i < pts.length - 1 ? i + 1 : i];
+        tx = (b[0] - a[0]) / 6;
+        ty = (b[1] - a[1]) / 6;
+        nodos.push([pts[i][0], pts[i][1], pts[i][0] - tx, pts[i][1] - ty, pts[i][0] + tx, pts[i][1] + ty]);
+    }
+    return curva(g, nodos, false, null, w, col, opc);
+}
+
+// Resorte rotacional de lazo (trocoide prolata) entre (x1, y1) y (x2, y2):
+// sale y llega tangente a la recta 1 -> 2 y forma un lazo a su izquierda.
+// alto = b / a (mayor que 1); el lazo crece con alto.
+function lazo(g, x1, y1, x2, y2, alto, col) {
+    var dx = x2 - x1;
+    var dy = y2 - y1;
+    var L = Math.sqrt(dx * dx + dy * dy);
+    var ux = dx / L;
+    var uy = dy / L;
+    var mx = (x1 + x2) / 2;
+    var my = (y1 + y2) / 2;
+    var a = L / (2 * Math.PI);
+    var b = a * (alto || 2.3);
+    var pts = [];
+    var n = 32;
+    var i, th, u, v;
+    for (i = 0; i <= n; i++) {
+        th = -Math.PI + 2 * Math.PI * i / n;
+        u = a * th - b * Math.sin(th);
+        v = b * (1 + Math.cos(th));
+        pts.push([mx + ux * u - uy * v, my + uy * u + ux * v]);
+    }
+    return suave(g, pts, W_BASE, col || COL.negro, null);
+}
+
+// Muro vertical en x (alto 2*semi) con achurado hacia lado (-1 izq, 1 der)
+function muro(g, x, semi, lado) {
+    if (lado < 0) {
+        achurado(g, x - ACHURADO_PROF, -semi, x, semi, COL.negro, null, 45);
+    } else {
+        achurado(g, x, -semi, x + ACHURADO_PROF, semi, COL.negro, null, 45);
+    }
+    linea(g, [[x, -semi], [x, semi]], W_BASE, COL.negro, null);
+}
+
+// Arco de (cx, cy) radio r de a0 a a1 (grados) con cabeza de flecha en a1
+function arcoFlecha(g, cx, cy, r, a0, a1, col, w) {
+    var dir = a1 > a0 ? 1 : -1;
+    var recorte = (FLECHA_L * 0.85 / r) / DEG;
+    curva(g, nodosArco(cx, cy, r, a0, a1 - dir * recorte), false, null, w || W_FLECHA, col, null);
+    var at = a1 * DEG;
+    var ab = (a1 - dir * (FLECHA_L / r) / DEG) * DEG;
+    var px = cx + r * Math.cos(at);
+    var py = cy + r * Math.sin(at);
+    var ux = px - (cx + r * Math.cos(ab));
+    var uy = py - (cy + r * Math.sin(ab));
+    var l = Math.sqrt(ux * ux + uy * uy);
+    cabeza(g, px, py, ux / l, uy / l, col, null, null);
+}
+
+// Flecha con doble cabeza (vector momento / giro en parrillas)
+function flechaDoble(g, x1, y1, x2, y2, col, w) {
+    var dx = x2 - x1;
+    var dy = y2 - y1;
+    var L = Math.sqrt(dx * dx + dy * dy);
+    flecha(g, x1, y1, x2, y2, col, w);
+    cabeza(g, x2 - dx / L * FLECHA_L * 0.9, y2 - dy / L * FLECHA_L * 0.9, dx / L, dy / L, col, null, null);
+}
+
+// Texto centrado dentro de un circulo o un cuadrado de semilado r
+function enMarco(g, txt, cuadro, col, r, tam) {
+    if (cuadro) {
+        poligono(g, [[-r, -r], [r, -r], [r, r], [-r, r]], COL.blanco, 0.75, col);
+    } else {
+        circulo(g, 0, 0, r, COL.blanco, 0.75, col);
+    }
+    texto(g, txt, 0, -tam * 0.125, tam, Justification.CENTER, col, "rotulo", null);
+}
+
+// ---------------------------------------------------------------- apoyos
+// Apoyo sobre superficie inclinada ang grados, con arco de angulo theta
+function apoyoInclinado(g, fn, yBase, ang, semiY) {
+    var c = Math.cos(ang * DEG);
+    var s = Math.sin(ang * DEG);
+    var lx = -4.6 * c - yBase * s;
+    var ly = -4.6 * s + yBase * c;
+    conGiro(0, 0, ang, function () {
+        fn(g, true);
+    });
+    linea(g, [[lx, ly], [lx + 10, ly]], W_FINO, COL.gris55, { trazos: [1.5, 1] });
+    curva(g, nodosArco(lx, ly, 6, 0, ang), false, null, W_FINO, COL.negro, null);
+    texto(g, "\u03b8", lx + 7.2 * Math.cos(ang / 2 * DEG), ly + 7.2 * Math.sin(ang / 2 * DEG) - 1.1,
+          8, Justification.LEFT, COL.negro, "mate", null);
+    ancla(g, 9.5, semiY);
+}
+
+function sApoyoFijoInclinado(g) {
+    apoyoInclinado(g, sApoyoFijo, -TRI_H, 30, 9.5);
+}
+
+function sApoyoMovilInclinado(g) {
+    apoyoInclinado(g, sApoyoMovil, -TRI_H - 1.5, 30, 10.5);
+}
+
+// Rodillo de un solo circulo grande, sin triangulo
+function sRodilloSimple(g) {
+    var r = 2;
+    tierra(g, 4, -2 * r);
+    circulo(g, 0, -r, r, COL.blanco, W_BASE, COL.negro);
+    punto(g, 0, 0, 0.55);
+    ancla(g, 4.5, 2 * r + ACHURADO_PROF + 0.3);
+}
+
+// Placa sobre una fila de rodillos, sin triangulo
+function sApoyoRodillos(g) {
+    var r = 0.9;
+    tierra(g, 4.6, -2 * r);
+    circulo(g, -2.2, -r, r, COL.blanco, 0.75, COL.negro);
+    circulo(g, 0, -r, r, COL.blanco, 0.75, COL.negro);
+    circulo(g, 2.2, -r, r, COL.blanco, 0.75, COL.negro);
+    linea(g, [[-3.4, 0], [3.4, 0]], W_BASE, COL.negro, null);
+    punto(g, 0, 0, 0.55);
+    ancla(g, 5, 2 * r + ACHURADO_PROF + 0.3);
+}
+
+// Empotramiento movil UNASAM: placa soldada a la barra, rodillos y muro
+// (impide el giro y el desplazamiento horizontal; desliza en vertical)
+function sPatinMuro(g, sinAncla) {
+    var r = 0.7;
+    var xc = -1.45;
+    var xm = xc - r;
+    muro(g, xm, 4.2, -1);
+    circulo(g, xc, 2.4, r, COL.blanco, 0.75, COL.negro);
+    circulo(g, xc, 0, r, COL.blanco, 0.75, COL.negro);
+    circulo(g, xc, -2.4, r, COL.blanco, 0.75, COL.negro);
+    linea(g, [[0, -3.6], [0, 3.6]], W_GRUESO * 1.4, COL.negro, null);
+    if (!sinAncla) {
+        ancla(g, -xm + ACHURADO_PROF + 0.3, 4.5);
+    }
+}
+
+function sPatinMuroResorte(g) {
+    var yT = -8.5;
+    sPatinMuro(g, true);
+    zigzag(g, 0, -3.6, 0, yT, 4, 1.1, 0.7, W_BASE);
+    tierra(g, 3, yT);
+    ancla(g, 4.3, -yT + ACHURADO_PROF + 0.3);
+}
+
+// Apoyo movil con resorte horizontal a un muro
+function sMovilResorte(g) {
+    var xm = -11;
+    sApoyoMovil(g, true);
+    zigzag(g, 0, 0, xm, 0, 6, 1.1, 1.6, W_BASE);
+    muro(g, xm, 3, -1);
+    ancla(g, -xm + ACHURADO_PROF + 0.3, TRI_H + 1.5 + ACHURADO_PROF + 0.3);
+}
+
+// Resortes de traslacion kx y ky en el mismo nudo
+function sResortesBiaxiales(g) {
+    zigzag(g, 0, 0, 0, -10, 6, 1.1, 1.4, W_BASE);
+    tierra(g, 3.5, -10);
+    zigzag(g, 0, 0, -10, 0, 6, 1.1, 1.4, W_BASE);
+    muro(g, -10, 3.5, -1);
+    texto(g, "ky", 1.9, -6.2, 7, Justification.LEFT, COL.negro, "mate", [1]);
+    texto(g, "kx", -5.2, 2.2, 7, Justification.CENTER, COL.negro, "mate", [1]);
+    punto(g, 0, 0, 0.55);
+    ancla(g, 12.1, 12.1);
+}
+
+// Apoyo articulado con resorte rotacional (k theta) en el pasador
+function sFijoResorteRotacional(g) {
+    tierra(g, 4.6, -TRI_H);
+    triangulo(g, false);
+    espiral(g, 2.4, 1.75, 90 * DEG, null);
+    punto(g, 0, 0, 0.5);
+    texto(g, "k\u03b8", 3.2, 1.4, 7, Justification.LEFT, COL.negro, "mate", null);
+    ancla(g, 7, TRI_H + ACHURADO_PROF + 0.3);
+}
+
+// Giro impuesto phi en un apoyo: referencia, posicion girada y arco
+function sGiroImpuesto(g) {
+    var a = 22;
+    linea(g, [[0, 0], [10, 0]], W_FINO, COL.gris55, { trazos: [1.5, 1] });
+    linea(g, [[0, 0], [10 * Math.cos(a * DEG), 10 * Math.sin(a * DEG)]], W_FINO, COL.negro, null);
+    arcoFlecha(g, 0, 0, 7, 0, a, COL.negro, W_FINO);
+    texto(g, "\u03c6", 10.4, 1.2, 9, Justification.LEFT, COL.negro, "mate", null);
+    punto(g, 0, 0, 0.55);
+    ancla(g, 13, 4.5);
+}
+
+// Asentamiento acotado (notacion UNASAM): cota vertical Delta junto al apoyo
+function sAsentamientoCota(g) {
+    var d = 4.5;
+    punto(g, 0, 0, 0.55);
+    linea(g, [[1.4, 0], [7.4, 0]], W_FINO * 0.7, COL.negro, null);
+    linea(g, [[1.4, -d], [7.4, -d]], W_FINO * 0.7, COL.negro, null);
+    linea(g, [[6.4, 1], [6.4, -d - 1]], W_FINO, COL.negro, null);
+    linea(g, [[5.7, -0.7], [7.1, 0.7]], W_BASE, COL.negro, null);
+    linea(g, [[5.7, -d - 0.7], [7.1, -d + 0.7]], W_BASE, COL.negro, null);
+    texto(g, "\u0394", 7.6, -d / 2 - 1.1, 9, Justification.LEFT, COL.negro, "mate", null);
+    ancla(g, 10.5, d + 1.2);
+}
+
+// ---------------------------------------------------------------- vinculos
+function sRotulaRellena(g) {
+    circulo(g, 0, 0, 1.1, COL.negro, 0, COL.negro);
+}
+
+// Rotula interna con resorte rotacional que une ambos lados
+function sRotulaResorte(g) {
+    linea(g, [[-9, 0], [-0.9, 0]], W_BASE, COL.negro, null);
+    linea(g, [[0.9, 0], [9, 0]], W_BASE, COL.negro, null);
+    lazo(g, -3.6, 0, 3.6, 0, 2.3, COL.negro);
+    circulo(g, 0, 0, 0.9, COL.blanco, W_BASE, COL.negro);
+    texto(g, "k\u03b8", 2.4, 3.8, 7, Justification.LEFT, COL.negro, "mate", null);
+    ancla(g, 9.2, 6.8);
+}
+
+// Resorte rotacional entre dos barras que concurren en un nudo
+function sResorteEntreBarras(g) {
+    var a = 50 * DEG;
+    linea(g, [[0, 0], [-11, 0]], W_BASE, COL.negro, null);
+    linea(g, [[0, 0], [11 * Math.cos(a), 11 * Math.sin(a)]], W_BASE, COL.negro, null);
+    lazo(g, -4.5, 0, 4.5 * Math.cos(a), 4.5 * Math.sin(a), 2.3, COL.negro);
+    punto(g, 0, 0, 0.6);
+    texto(g, "k\u03b8", 0.6, 6.4, 7, Justification.LEFT, COL.negro, "mate", null);
+    ancla(g, 11.2, 8.6);
+}
+
+// Resorte (link) entre dos nudos de barras distintas
+function sResorteEntreNudos(g) {
+    zigzag(g, 0, 6, 0, -6, 6, 1.3, 1.5, W_BASE);
+    punto(g, 0, 6, 0.6);
+    punto(g, 0, -6, 0.6);
+    texto(g, "k", 2.2, -0.9, 8, Justification.LEFT, COL.negro, "mate", null);
+    ancla(g, 6, 6.6);
+}
+
+// Links de LALEX (colores de la HP Prime) entre dos nudos cuadrados
+function nudosLink(g, col) {
+    var h = 0.9;
+    poligono(g, [[-9 - h, -h], [-9 + h, -h], [-9 + h, h], [-9 - h, h]], col, 0, col);
+    poligono(g, [[9 - h, -h], [9 + h, -h], [9 + h, h], [9 - h, h]], col, 0, col);
+}
+
+function sLinkAxial(g) {
+    zigzag(g, -9, 0, 9, 0, 8, 1.2, 3, W_BASE, COL.linkAxial);
+    nudosLink(g, COL.linkAxial);
+}
+
+function sLinkTransversal(g) {
+    zigzag(g, -9, 0, 9, 0, 8, 1.2, 3, W_BASE, COL.linkTrans);
+    nudosLink(g, COL.linkTrans);
+    flecha(g, -9, 1.5, -9, 5, COL.linkTrans, W_FINO);
+    flecha(g, 9, -1.5, 9, -5, COL.linkTrans, W_FINO);
+}
+
+function sLinkRotacional(g) {
+    var fin = espiral(g, 2.8, 3, 0, COL.linkRot);
+    linea(g, [[-9, 0], [-0.45, 0]], W_BASE, COL.linkRot, null);
+    linea(g, [[fin[0], fin[1]], [9, 0]], W_BASE, COL.linkRot, null);
+    nudosLink(g, COL.linkRot);
+}
+
+// Biela / barra de armadura: articulada en ambos extremos (solo axial)
+function sBiela(g) {
+    linea(g, [[-9.1, 0], [9.1, 0]], W_BASE, COL.negro, null);
+    circulo(g, -10, 0, 0.9, COL.blanco, W_BASE, COL.negro);
+    circulo(g, 10, 0, 0.9, COL.blanco, W_BASE, COL.negro);
+}
+
+// Dos barras articuladas por separado en el mismo nudo (un pasador por barra)
+function sDobleRotula(g) {
+    var a = -40 * DEG;
+    var r = 0.75;
+    var c = Math.cos(a);
+    var s = Math.sin(a);
+    linea(g, [[-10, 0], [-0.9 - r, 0]], W_BASE, COL.negro, null);
+    linea(g, [[0.9 + r * c, r * s], [0.9 + 10 * c, 10 * s]], W_BASE, COL.negro, null);
+    circulo(g, -0.9, 0, r, COL.blanco, W_BASE, COL.negro);
+    circulo(g, 0.9, 0, r, COL.blanco, W_BASE, COL.negro);
+    ancla(g, 10.5, 7);
+}
+
+// Cruce de barras sin conexion: una salta sobre la otra con un semicirculo
+function sCruceSinConexion(g) {
+    var r = 1.7;
+    linea(g, [[-10, 0], [10, 0]], W_BASE, COL.negro, null);
+    conGiro(0, 0, 45, function () {
+        linea(g, [[-10, 0], [-r, 0]], W_BASE, COL.negro, null);
+        curva(g, nodosArco(0, 0, r, 180, 0), false, null, W_BASE, COL.negro, null);
+        linea(g, [[r, 0], [10, 0]], W_BASE, COL.negro, null);
+    });
+}
+
+// Nudo rigido (continuidad): esquina reforzada entre viga y columna
+function sNudoRigido(g) {
+    linea(g, [[11, 0], [0, 0], [0, -11]], W_BASE, COL.negro, null);
+    linea(g, [[3.5, 0], [0, 0], [0, -3.5]], 2.6, COL.negro, null);
+    ancla(g, 11.5, 11.5);
+}
+
+// ---------------------------------------------------------------- cargas
+// Carga puntual inclinada con su angulo theta respecto de la vertical
+function sCargaInclinada(g) {
+    var a = 60 * DEG;
+    linea(g, [[0, 0], [0, 12]], W_FINO, COL.gris55, { trazos: [1.5, 1] });
+    flecha(g, 12 * Math.cos(a), 12 * Math.sin(a), 0, 0, COL.negro, W_FLECHA);
+    curva(g, nodosArco(0, 0, 6.5, 60, 90), false, null, W_FINO, COL.negro, null);
+    texto(g, "\u03b8", 2.2, 7.6, 8, Justification.LEFT, COL.negro, "mate", null);
+    ancla(g, 7, 12.5);
+}
+
+// Distribuida en ejes locales (normal a la barra); se registra ya girada
+function sDistribuidaLocal(g) {
+    var q = 6;
+    var xs = [-8, -4, 0, 4, 8];
+    var i;
+    linea(g, [[-12, 0], [12, 0]], W_BASE, COL.negro, null);
+    linea(g, [[-10, 0], [-10, q], [10, q], [10, 0]], W_FLECHA, COL.negro, null);
+    for (i = 0; i < xs.length; i++) {
+        flecha(g, xs[i], q, xs[i], 0, COL.negro, W_FLECHA);
+    }
+}
+
+// Distribuida axial (tangencial): flechas en cadena a lo largo de la barra
+function sDistribuidaAxial(g) {
+    var i, x;
+    linea(g, [[-12, 0], [12, 0]], W_BASE, COL.negro, null);
+    for (i = 0; i < 5; i++) {
+        x = -11 + i * 4.6;
+        flecha(g, x, 1.3, x + 3.4, 1.3, COL.negro, W_FINO);
+    }
+}
+
+// Distribuida por proyeccion horizontal sobre una barra inclinada
+function sDistribuidaProyectada(g) {
+    var m = 5 / 12;
+    var q = 12;
+    var i, x;
+    linea(g, [[-12, -5], [12, 5]], W_BASE, COL.negro, null);
+    linea(g, [[-12, q], [12, q]], W_FLECHA, COL.negro, null);
+    linea(g, [[-12, q], [-12, -5]], W_FINO, COL.gris55, { trazos: [1.5, 1] });
+    linea(g, [[12, q], [12, 5]], W_FINO, COL.gris55, { trazos: [1.5, 1] });
+    for (i = 0; i < 6; i++) {
+        x = -10 + i * 4;
+        flecha(g, x, q, x, x * m, COL.negro, W_FLECHA);
+    }
+}
+
+// Carga compuesta: rampa triangular seguida de tramo uniforme
+function sDistribuidaCompuesta(g) {
+    var q = 7;
+    var xa = -12;
+    var xb = -3;
+    var xs = [-9, -6, -3, 0, 3, 6, 9, 12];
+    var i, h;
+    linea(g, [[xa, 0], [xb, q], [12, q], [12, 0]], W_FLECHA, COL.negro, null);
+    for (i = 0; i < xs.length; i++) {
+        h = xs[i] < xb ? q * (xs[i] - xa) / (xb - xa) : q;
+        if (h >= FLECHA_L * 1.25) {
+            flecha(g, xs[i], h, xs[i], 0, COL.negro, W_FLECHA);
+        }
+    }
+}
+
+// Momento aplicado de arco casi completo (300 grados), sentido horario
+function sMomento300(g) {
+    arcoFlecha(g, 0, 0, 4.6, 240, -60, COL.negro, W_FLECHA);
+    punto(g, 0, 0, 0.45);
+    ancla(g, 5.8, 5.8);
+}
+
+// Reaccion momento: arco con doble trazo transversal (como la reaccion)
+function sReaccionMomento(g) {
+    var r = 4.6;
+    var marcas = [86, 98];
+    var i, a0, a1;
+    arcoFlecha(g, 0, 0, r, -60, 240, COL.negro, W_FLECHA);
+    for (i = 0; i < marcas.length; i++) {
+        a0 = (marcas[i] - 4) * DEG;
+        a1 = (marcas[i] + 4) * DEG;
+        linea(g, [[(r - 1) * Math.cos(a0), (r - 1) * Math.sin(a0)], [(r + 1) * Math.cos(a1), (r + 1) * Math.sin(a1)]],
+              W_FINO, COL.negro, null);
+    }
+    punto(g, 0, 0, 0.45);
+    ancla(g, 5.8, 5.8);
+}
+
+// Variacion uniforme de temperatura: abanico de flechas desde Delta T
+function sTemperaturaUniforme(g) {
+    var angs = [0, 45, 90, 135, 180];
+    var i, a;
+    for (i = 0; i < angs.length; i++) {
+        a = angs[i] * DEG;
+        flecha(g, 3.4 * Math.cos(a), 3.4 * Math.sin(a), 8.5 * Math.cos(a), 8.5 * Math.sin(a), COL.calor, W_FLECHA);
+    }
+    texto(g, "\u0394T", 0, -1.2, 9, Justification.CENTER, COL.negro, "mate", null);
+}
+
+// Gradiente termico en el peralte: cara caliente y cara fria, peralte h
+function sGradientePeralte(g) {
+    poligono(g, [[-12, 2.2], [12, 2.2], [12, 3.2], [-12, 3.2]], COL.calor, 0, COL.calor);
+    poligono(g, [[-12, -3.2], [12, -3.2], [12, -2.2], [-12, -2.2]], COL.frio, 0, COL.frio);
+    poligono(g, [[-12, -2.2], [12, -2.2], [12, 2.2], [-12, 2.2]], COL.blanco, W_BASE, COL.negro);
+    texto(g, "+\u0394T/2", 0, 4.2, 7, Justification.CENTER, COL.negro, "mate", null);
+    texto(g, "\u2212\u0394T/2", 0, -6, 7, Justification.CENTER, COL.negro, "mate", null);
+    conGiro(0, 0, 90, function () {
+        cota(g, -2.2, 2.2, -14.5, "h", 7);
+    });
+}
+
+// Error de fabricacion por flexion (deformacion previa): barra quebrada
+function sErrorFlexion(g) {
+    linea(g, [[-12, 0], [12, 0]], W_FINO, COL.gris55, { trazos: [1.5, 1] });
+    linea(g, [[-12, 0], [0, 3.6], [12, 0]], W_BASE, COL.negro, null);
+    punto(g, -12, 0, 0.55);
+    punto(g, 12, 0, 0.55);
+    conGiro(0, 0, 90, function () {
+        cota(g, 0, 3.6, -3, "\u0394", 8);
+    });
+}
+
+// Momento como vector de doble flecha (regla de la mano derecha; parrillas)
+function sVectorMomento(g) {
+    flechaDoble(g, -8, 0, 8, 0, COL.negro, W_FLECHA);
+    texto(g, "M", 0, 1.4, 8, Justification.CENTER, COL.negro, "mate", null);
+}
+
+// Momento torsor alrededor del eje de la barra (parrilla en perspectiva)
+function sTorsorBarra(g) {
+    var rx = 1.4;
+    var ry = 3.6;
+    var k = rx / ry;
+    var a0 = 120;
+    var a1 = 400;
+    var nod = nodosArco(0, 0, ry, a0, a1 - 16);
+    var i, e, b, px, py, ux, uy, l;
+    for (i = 0; i < nod.length; i++) {
+        nod[i] = [nod[i][0] * k, nod[i][1], nod[i][2] * k, nod[i][3], nod[i][4] * k, nod[i][5]];
+    }
+    linea(g, [[-11, 0], [11, 0]], W_BASE, COL.negro, null);
+    curva(g, nod, false, null, W_FLECHA, COL.negro, null);
+    e = a1 * DEG;
+    b = (a1 - 18) * DEG;
+    px = rx * Math.cos(e);
+    py = ry * Math.sin(e);
+    ux = px - rx * Math.cos(b);
+    uy = py - ry * Math.sin(b);
+    l = Math.sqrt(ux * ux + uy * uy);
+    cabeza(g, px, py, ux / l, uy / l, COL.negro, null, null);
+    texto(g, "T", 2.8, 3.4, 8, Justification.LEFT, COL.negro, "mate", null);
+}
+
+// Redundante X1 como momento (estructura liberada, metodo de flexibilidad)
+function sRedundanteMomento(g) {
+    arcoFlecha(g, 0, 0, 4, 20, 160, COL.rojo, W_FLECHA);
+    circulo(g, 0, 0, 0.8, COL.blanco, W_BASE, COL.negro);
+    texto(g, "X1", 0, 5.2, 8, Justification.CENTER, COL.rojo, "mate", [1]);
+    ancla(g, 5, 8);
+}
+
+// Par de redundantes X1 en un corte de barra (fuerza interna liberada)
+function sRedundanteCorte(g) {
+    linea(g, [[-11, 0], [-1, 0]], W_BASE, COL.negro, null);
+    linea(g, [[1, 0], [11, 0]], W_BASE, COL.negro, null);
+    flecha(g, -1.2, 1.6, -7, 1.6, COL.rojo, W_FLECHA);
+    flecha(g, 1.2, 1.6, 7, 1.6, COL.rojo, W_FLECHA);
+    texto(g, "X1", 0, 3.2, 8, Justification.CENTER, COL.rojo, "mate", [1]);
+}
+
+// ---------------------------------------------------------------- metodos
+function sGdlLineal(g) {
+    flecha(g, 0, 0, 9, 0, COL.gdl, W_FLECHA);
+    texto(g, "1", 9.8, -1.2, 8, Justification.LEFT, COL.gdl, "rotulo", null);
+    punto(g, 0, 0, 0.55);
+    ancla(g, 12, 2);
+}
+
+function sGdlRotacional(g) {
+    arcoFlecha(g, 0, 0, 3.4, 0, 180, COL.gdl, W_FLECHA);
+    texto(g, "2", 0, 4.4, 8, Justification.CENTER, COL.gdl, "rotulo", null);
+    punto(g, 0, 0, 0.55);
+    ancla(g, 4.6, 7.6);
+}
+
+function sGdlVector(g) {
+    flechaDoble(g, 0, 0, 9, 0, COL.gdl, W_FLECHA);
+    texto(g, "3", 9.8, -1.2, 8, Justification.LEFT, COL.gdl, "rotulo", null);
+    punto(g, 0, 0, 0.55);
+    ancla(g, 12, 2);
+}
+
+function sNumeroBarraCuadro(g) {
+    enMarco(g, "1", true, COL.rojo, 2.2, 8);
+}
+
+function sNumeroBarraCirculo(g) {
+    enMarco(g, "1", false, COL.negro, 2.2, 8);
+}
+
+function sNudoCirculo(g) {
+    enMarco(g, "A", false, COL.negro, 2.6, 9);
+}
+
+// Orientacion de la barra (eje local 1 de i a j)
+function sOrientacionBarra(g) {
+    linea(g, [[-12, 0], [12, 0]], W_BASE, COL.negro, null);
+    cabeza(g, 1, 0, 1, 0, COL.negro, null, null);
+    punto(g, -12, 0, 0.55);
+    punto(g, 12, 0, 0.55);
+    texto(g, "i", -12, -3.4, 9, Justification.CENTER, COL.negro, "mate", null);
+    texto(g, "j", 12, -3.4, 9, Justification.CENTER, COL.negro, "mate", null);
+}
+
+// Deformada (elastica) sobre la barra original
+function sDeformada(g) {
+    linea(g, [[-12, 0], [12, 0]], W_BASE, COL.gris55, null);
+    suave(g, [[-12, 0], [-6, -2.4], [0, -3.4], [6, -2.4], [12, 0]], W_BASE, COL.rojo, { trazos: [2, 1] });
+    punto(g, -12, 0, 0.55);
+    punto(g, 12, 0, 0.55);
+}
+
+// Convencion de signos positiva en un elemento (+N, +V, +M)
+function sConvencionSignos(g) {
+    poligono(g, [[-6, -2], [6, -2], [6, 2], [-6, 2]], COL.gris20, W_FINO, COL.negro);
+    flecha(g, 6.4, 0, 15, 0, COL.negro, W_FLECHA);
+    flecha(g, -6.4, 0, -15, 0, COL.negro, W_FLECHA);
+    flecha(g, 11.2, 3.4, 11.2, -3.4, COL.negro, W_FLECHA);
+    flecha(g, -11.2, -3.4, -11.2, 3.4, COL.negro, W_FLECHA);
+    arcoFlecha(g, 6, 0, 3.2, -55, 55, COL.negro, W_FLECHA);
+    arcoFlecha(g, -6, 0, 3.2, 235, 125, COL.negro, W_FLECHA);
+    texto(g, "N", 15.4, -0.9, 7, Justification.LEFT, COL.negro, "mate", null);
+    texto(g, "V", 11.9, -5.4, 7, Justification.LEFT, COL.negro, "mate", null);
+    texto(g, "M", 8.4, 3.4, 7, Justification.LEFT, COL.negro, "mate", null);
+}
+
+// ---------------------------------------------------------------- anotaciones
+function sEjeSaliente(g) {
+    circulo(g, 0, 0, 2, COL.blanco, W_BASE, COL.negro);
+    punto(g, 0, 0, 0.55);
+}
+
+function sEjeEntrante(g) {
+    var d = 2 / Math.sqrt(2);
+    circulo(g, 0, 0, 2, COL.blanco, W_BASE, COL.negro);
+    linea(g, [[-d, -d], [d, d]], W_FINO, COL.negro, null);
+    linea(g, [[-d, d], [d, -d]], W_FINO, COL.negro, null);
+}
+
+// Arco de angulo theta con el vertice en el punto de referencia
+function sAngulo(g) {
+    var a = 35;
+    linea(g, [[0, 0], [12, 0]], W_FINO, COL.negro, null);
+    linea(g, [[0, 0], [12 * Math.cos(a * DEG), 12 * Math.sin(a * DEG)]], W_FINO, COL.negro, null);
+    curva(g, nodosArco(0, 0, 6, 0, a), false, null, W_FINO, COL.negro, null);
+    texto(g, "\u03b8", 7.4 * Math.cos(a / 2 * DEG), 7.4 * Math.sin(a / 2 * DEG) - 1.2, 8, Justification.LEFT, COL.negro, "mate", null);
+    ancla(g, 12.5, 7.5);
+}
+
+function sAnguloRecto(g) {
+    linea(g, [[10, 0], [0, 0], [0, 10]], W_FINO, COL.negro, null);
+    linea(g, [[2.2, 0], [2.2, 2.2], [0, 2.2]], W_FINO, COL.negro, null);
+    ancla(g, 10.5, 10.5);
+}
+
+function sParalelismo(g) {
+    linea(g, [[-8, 0], [8, 0]], W_BASE, COL.negro, null);
+    linea(g, [[-1.4, -1.6], [0.2, 1.6]], W_FINO, COL.negro, null);
+    linea(g, [[-0.2, -1.6], [1.4, 1.6]], W_FINO, COL.negro, null);
+}
+
+// Corte ondulado sobre la barra (apertura de anillos, grado de hiperestaticidad)
+function sCorteOndulado(g) {
+    linea(g, [[-10, 0], [10, 0]], W_BASE, COL.negro, null);
+    suave(g, [[-0.8, -3.2], [0.8, -1.6], [-0.8, 0], [0.8, 1.6], [-0.8, 3.2]], W_BASE, COL.negro, null);
+}
+
+// Origen de la coordenada x de un tramo (integracion por tramos)
+function sOrigenCoordenada(g) {
+    linea(g, [[-10, 0], [10, 0]], W_BASE, COL.negro, null);
+    linea(g, [[-8, -1.5], [-8, 3]], W_FINO, COL.negro, null);
+    flecha(g, -8, 2.2, -2, 2.2, COL.negro, W_FINO);
+    texto(g, "x", -1.2, 1.6, 8, Justification.LEFT, COL.negro, "mate", null);
+}
+
+function sCotaFlechas(g) {
+    linea(g, [[-15, 1.5], [-15, -1]], W_FINO * 0.7, COL.negro, null);
+    linea(g, [[15, 1.5], [15, -1]], W_FINO * 0.7, COL.negro, null);
+    linea(g, [[-15 + FLECHA_L * 0.85, 0], [15 - FLECHA_L * 0.85, 0]], W_FINO, COL.negro, null);
+    cabeza(g, -15, 0, -1, 0, COL.negro, null, null);
+    cabeza(g, 15, 0, 1, 0, COL.negro, null, null);
+    texto(g, "L", 0, 1.2, 8, Justification.CENTER, COL.negro, "rotulo", null);
+}
+
+// Valor en caja (resultados de LALEX: maximos, ordenadas, ubicaciones)
+function sValorCaja(g) {
+    poligono(g, [[-8, -2.6], [8, -2.6], [8, 2.6], [-8, 2.6]], COL.blanco, W_FINO, COL.gris55);
+    texto(g, "12.50", 0, -0.9, 7, Justification.CENTER, COL.negro, "rotulo", null);
+}
+
+function sCentroide(g) {
+    linea(g, [[0, -7], [0, 7]], W_FINO, COL.gris55, { trazos: [1.5, 1] });
+    linea(g, [[-1.6, -1.6], [1.6, 1.6]], W_BASE, COL.negro, null);
+    linea(g, [[-1.6, 1.6], [1.6, -1.6]], W_BASE, COL.negro, null);
+}
+
+// ---------------------------------------------------------------- edificios
+function sColumnaRectangular(g) {
+    poligono(g, [[-2.5, -2.5], [2.5, -2.5], [2.5, 2.5], [-2.5, 2.5]], COL.negro, 0, COL.negro);
+}
+
+function sColumnaCircular(g) {
+    circulo(g, 0, 0, 2.5, COL.negro, 0, COL.negro);
+}
+
+function sPlacaL(g) {
+    poligono(g, [[-8, -5], [8, -5], [8, -3.4], [-6.4, -3.4], [-6.4, 7], [-8, 7]], COL.negro, 0, COL.negro);
+}
+
+// Identificador de portico en planta (P1) con su sentido positivo
+function sIdentificadorPortico(g) {
+    linea(g, [[-14, 0], [14, 0]], W_FINO, COL.gris55, { trazos: [5, 1.2, 0.8, 1.2] });
+    flecha(g, -7.2, 0, 4, 0, COL.rojo, W_FLECHA);
+    circulo(g, -10, 0, 2.6, COL.blanco, 0.75, COL.rojo);
+    texto(g, "P1", -10, -0.9, 7, Justification.CENTER, COL.rojo, "rotulo", null);
+}
+
+// Grados de libertad de un diafragma rigido (ux, uy, giro) en el CM
+function sGdlDiafragma(g) {
+    poligono(g, [[-11, -6.5], [11, -6.5], [11, 6.5], [-11, 6.5]], COL.gris20, W_FINO, COL.negro);
+    flecha(g, 0, 0, 8, 0, COL.gdl, W_FLECHA);
+    flecha(g, 0, 0, 0, 5.6, COL.gdl, W_FLECHA);
+    arcoFlecha(g, 0, 0, 3, 110, 340, COL.gdl, W_FLECHA);
+    texto(g, "1", 8.6, -1.1, 7, Justification.LEFT, COL.gdl, "rotulo", null);
+    texto(g, "2", 0.8, 4.4, 7, Justification.LEFT, COL.gdl, "rotulo", null);
+    texto(g, "3", -4.4, 1.6, 7, Justification.CENTER, COL.gdl, "rotulo", null);
+    punto(g, 0, 0, 0.55);
+}
+
+// Seccion rectangular b x h con ejes locales en el centroide
+function sSeccionRectangular(g) {
+    poligono(g, [[-4, -6], [4, -6], [4, 6], [-4, 6]], COL.blanco, W_BASE, COL.negro);
+    flecha(g, 0, 0, 3.2, 0, COL.gdl, W_FINO);
+    flecha(g, 0, 0, 0, 4.2, COL.gdl, W_FINO);
+    punto(g, 0, 0, 0.4);
+    cota(g, -4, 4, -8.5, "b", 7);
+    conGiro(0, 0, 90, function () {
+        cota(g, -6, 6, -6.8, "h", 7);
+    });
+}
+
 // ---------------------------------------------------------------- catalogo
 // [seccion, nombre del simbolo, etiqueta del muestrario, funcion, columnas]
 var CATALOGO = [
@@ -756,7 +1455,74 @@ var CATALOGO = [
     ["", "Linea de corte A-A", "Corte A\u2013A", sLineaCorte, 1],
     ["", "Quiebre de barra", "Quiebre", sQuiebre, 1],
     ["", "Cota", "Cota", sCota, 1],
-    ["", "Nivel", "Nivel", sNivel, 1]
+    ["", "Nivel", "Nivel", sNivel, 1],
+    ["Apoyos en otras orientaciones y compuestos", "Apoyo fijo inclinado", "Apoyo fijo inclinado \u03b8", sApoyoFijoInclinado, 1],
+    ["", "Apoyo movil inclinado", "Apoyo m\u00f3vil inclinado \u03b8", sApoyoMovilInclinado, 1],
+    ["", "Apoyo fijo colgado", "Apoyo fijo (techo)", sApoyoFijo, 1, 180],
+    ["", "Apoyo fijo en muro", "Apoyo fijo (muro)", sApoyoFijo, 1, -90],
+    ["", "Apoyo movil en muro", "Apoyo m\u00f3vil (muro)", sApoyoMovil, 1, -90],
+    ["", "Rodillo simple", "Rodillo simple", sRodilloSimple, 1],
+    ["", "Apoyo sobre rodillos", "Placa sobre rodillos", sApoyoRodillos, 1],
+    ["", "Patin contra muro", "Pat\u00edn contra muro", sPatinMuro, 1],
+    ["", "Patin contra muro con resorte", "Pat\u00edn + resorte", sPatinMuroResorte, 1],
+    ["", "Apoyo movil con resorte horizontal", "M\u00f3vil + resorte kx", sMovilResorte, 1],
+    ["", "Resortes biaxiales kx ky", "Resortes kx \u00b7 ky", sResortesBiaxiales, 1],
+    ["", "Resorte colgado", "Resorte colgado", sApoyoElasticoLineal, 1, 180],
+    ["", "Resorte inclinado", "Resorte inclinado", sApoyoElasticoLineal, 1, -35],
+    ["", "Apoyo fijo con resorte rotacional", "Fijo + resorte k\u03b8", sFijoResorteRotacional, 1],
+    ["", "Giro impuesto", "Giro impuesto \u03c6", sGiroImpuesto, 1],
+    ["", "Asentamiento acotado", "Asentamiento \u0394 (cota)", sAsentamientoCota, 1],
+    ["V\u00ednculos, barras y resortes entre elementos", "Rotula rellena", "R\u00f3tula (punto lleno)", sRotulaRellena, 1],
+    ["", "Rotula con resorte rotacional", "R\u00f3tula + resorte k\u03b8", sRotulaResorte, 1],
+    ["", "Resorte rotacional entre barras", "Resorte entre barras", sResorteEntreBarras, 1],
+    ["", "Resorte entre nudos", "Resorte entre nudos", sResorteEntreNudos, 1],
+    ["", "Link axial", "Link axial", sLinkAxial, 1],
+    ["", "Link transversal", "Link transversal", sLinkTransversal, 1],
+    ["", "Link rotacional", "Link rotacional", sLinkRotacional, 1],
+    ["", "Biela articulada", "Biela / barra de armadura", sBiela, 1],
+    ["", "Doble rotula en nudo", "Doble r\u00f3tula en nudo", sDobleRotula, 1],
+    ["", "Cruce sin conexion", "Cruce sin conexi\u00f3n", sCruceSinConexion, 1],
+    ["", "Nudo rigido", "Nudo r\u00edgido", sNudoRigido, 1],
+    ["Cargas y acciones impuestas", "Carga puntual inclinada", "Carga inclinada \u03b8", sCargaInclinada, 1],
+    ["", "Distribuida normal a barra inclinada", "Distribuida local (normal)", sDistribuidaLocal, 1, 30],
+    ["", "Distribuida axial", "Distribuida axial", sDistribuidaAxial, 1],
+    ["", "Distribuida en proyeccion horizontal", "Distribuida proyectada", sDistribuidaProyectada, 1],
+    ["", "Distribuida compuesta", "Triangular + uniforme", sDistribuidaCompuesta, 1],
+    ["", "Distribuida lateral", "Distribuida lateral", sDistribuidaUniforme, 1, 90],
+    ["", "Momento de arco amplio", "Momento (arco 300\u00b0)", sMomento300, 1],
+    ["", "Reaccion momento", "Reacci\u00f3n momento", sReaccionMomento, 1],
+    ["", "Temperatura uniforme", "Temperatura uniforme \u0394T", sTemperaturaUniforme, 1],
+    ["", "Gradiente termico en el peralte", "Gradiente t\u00e9rmico", sGradientePeralte, 1],
+    ["", "Error de fabricacion por flexion", "Error de fabricaci\u00f3n \u0394", sErrorFlexion, 1],
+    ["", "Vector momento", "Vector momento", sVectorMomento, 1],
+    ["", "Momento torsor", "Momento torsor", sTorsorBarra, 1],
+    ["", "Redundante momento", "Redundante X1 (giro)", sRedundanteMomento, 1],
+    ["", "Redundante en corte", "Redundante X1 (corte)", sRedundanteCorte, 1],
+    ["M\u00e9todos: grados de libertad, numeraci\u00f3n y convenciones", "GDL lineal", "GDL lineal", sGdlLineal, 1],
+    ["", "GDL rotacional", "GDL rotacional", sGdlRotacional, 1],
+    ["", "GDL vector de giro", "GDL giro (parrilla)", sGdlVector, 1],
+    ["", "Numero de barra cuadro", "N\u00ba de barra (cuadro)", sNumeroBarraCuadro, 1],
+    ["", "Numero de barra circulo", "N\u00ba de barra (c\u00edrculo)", sNumeroBarraCirculo, 1],
+    ["", "Nudo rotulado", "Nudo rotulado", sNudoCirculo, 1],
+    ["", "Orientacion de barra i-j", "Orientaci\u00f3n i \u2192 j", sOrientacionBarra, 1],
+    ["", "Deformada", "Deformada (el\u00e1stica)", sDeformada, 1],
+    ["", "Convencion de signos", "Convenci\u00f3n (+N, +V, +M)", sConvencionSignos, 1],
+    ["Geometr\u00eda y anotaciones", "Eje saliente", "Eje saliente \u2299", sEjeSaliente, 1],
+    ["", "Eje entrante", "Eje entrante \u2297", sEjeEntrante, 1],
+    ["", "Angulo", "\u00c1ngulo \u03b8", sAngulo, 1],
+    ["", "Angulo recto", "\u00c1ngulo recto", sAnguloRecto, 1],
+    ["", "Paralelismo", "Paralelas //", sParalelismo, 1],
+    ["", "Corte ondulado", "Corte (anillo abierto)", sCorteOndulado, 1],
+    ["", "Origen de coordenada", "Origen de x (tramo)", sOrigenCoordenada, 1],
+    ["", "Cota con flechas", "Cota con flechas", sCotaFlechas, 1],
+    ["", "Valor en caja", "Valor en caja", sValorCaja, 1],
+    ["", "Centroide", "Centroide", sCentroide, 1],
+    ["Edificios en planta y secciones", "Columna rectangular en planta", "Columna (planta)", sColumnaRectangular, 1],
+    ["", "Columna circular en planta", "Columna circular", sColumnaCircular, 1],
+    ["", "Placa en L en planta", "Placa en L (planta)", sPlacaL, 1],
+    ["", "Identificador de portico", "P\u00f3rtico P1", sIdentificadorPortico, 1],
+    ["", "GDL de diafragma rigido", "GDL de diafragma", sGdlDiafragma, 1],
+    ["", "Seccion rectangular", "Secci\u00f3n b \u00d7 h", sSeccionRectangular, 1]
 ];
 
 // ---------------------------------------------------------------- muestrario
@@ -816,6 +1582,11 @@ function main() {
     COL.eje3 = cmyk(100, 55, 0, 0);
     COL.calor = cmyk(0, 65, 90, 0);
     COL.frio = cmyk(70, 15, 0, 0);
+    COL.gdl = cmyk(100, 55, 0, 0);          // grados de libertad / coordenadas
+    COL.rojo = cmyk(0, 100, 100, 0);        // redundantes, numeros de barra
+    COL.linkAxial = cmyk(0, 50, 100, 22);   // LALEX link axial RGB(200,100,0)
+    COL.linkTrans = cmyk(85, 0, 62, 49);    // LALEX link transversal RGB(20,130,50)
+    COL.linkRot = cmyk(22, 78, 0, 29);      // LALEX link rotacional RGB(140,40,180)
 
     FUENTES.rotulo = fuente(["MyriadPro-Regular", "ArialMT", "Helvetica"]);
     FUENTES.titulo = fuente(["MyriadPro-Bold", "Arial-BoldMT", "Helvetica-Bold"]);

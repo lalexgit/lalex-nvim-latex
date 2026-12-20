@@ -6,7 +6,7 @@ Flujo para dibujar vigas, pórticos, cargas y diagramas en Adobe Illustrator con
 
 1. Instala el entorno (ver [README](../README.md)): `.\install.ps1 -DryRun` y después `.\install.ps1` en PowerShell **como Administrador**, para que los `.jsx` queden en `Archivo → Secuencias de comandos`.
 2. En Illustrator ejecuta `Archivo → Secuencias de comandos → LALEX_Generar_Simbolos_Estructurales`.
-   - Se crea el muestrario y los 39 símbolos quedan en `Ventana → Símbolos`.
+   - Se crea el muestrario y los 106 símbolos quedan en `Ventana → Símbolos`.
    - Al final el script ofrece guardar la biblioteca como `simbolos_estructurales_lalex.ai` en la carpeta de Símbolos del usuario (`%APPDATA%\Adobe\Adobe Illustrator <NN> Settings\<idioma>\x64\Símbolos`). Acepta, o guárdala tú allí con `Archivo → Guardar como`.
    - Reinicia Illustrator. A partir de ahí está en `Panel Símbolos → Bibliotecas de símbolos → Definido por el usuario → simbolos_estructurales_lalex`.
 3. Opcional: `.\sync.ps1` copia esa biblioteca al repositorio (`illustrator\simbolos\`) para tenerla en todas tus PC.
@@ -123,6 +123,41 @@ Las muestras `LALEX …` ya vienen en cada documento nuevo (`Ventana → Muestra
 | Centro de masa CM · Centro de rigidez CR | Diafragma rígido (CM, CR) |
 | Burbuja de eje · Nivel | Ejes de planta y niveles de piso |
 | Linea de corte A-A · Quiebre de barra · Cota | Anotaciones de plano |
+
+### Notación de los exámenes (`LALEX-doc/examenes`)
+
+Símbolos añadidos para dibujar todas las figuras de los exámenes de Análisis Estructural I y II y de las pruebas de LALEX.
+
+| Panel Símbolos (`LALEX · …`) | Uso en los exámenes |
+| :--- | :--- |
+| Apoyo fijo inclinado · Apoyo movil inclinado | Apoyos sobre superficie inclinada θ |
+| Apoyo fijo colgado · Apoyo fijo en muro · Apoyo movil en muro | Apoyos en techo y en muro vertical |
+| Rodillo simple · Apoyo sobre rodillos | Rodillo de un círculo y placa sobre rodillos |
+| Patin contra muro · Patin contra muro con resorte | Empotramiento móvil contra muro (rodillos), con resorte a tierra |
+| Apoyo movil con resorte horizontal · Resortes biaxiales kx ky | Apoyos elásticos combinados |
+| Resorte colgado · Resorte inclinado | Resortes a techo y a tierra inclinados |
+| Apoyo fijo con resorte rotacional | Pasador con resorte kθ |
+| Giro impuesto · Asentamiento acotado | Giro φ y asentamiento Δ de apoyo |
+| Rotula rellena · Rotula con resorte rotacional | Rótula de punto lleno; rótula con resorte kθ |
+| Resorte rotacional entre barras · Resorte entre nudos | Resortes de unión kθ y k |
+| Link axial · Link transversal · Link rotacional | Links de LALEX (colores de la HP Prime) |
+| Biela articulada · Doble rotula en nudo | Barras de armadura y nudos con dos pasadores |
+| Cruce sin conexion · Nudo rigido | Barras que se cruzan sin unirse; continuidad |
+| Carga puntual inclinada | Carga con ángulo θ |
+| Distribuida normal a barra inclinada · Distribuida axial | Cargas en ejes locales |
+| Distribuida en proyeccion horizontal · Distribuida compuesta · Distribuida lateral | Cargas en proyección, triangular + uniforme, laterales |
+| Momento de arco amplio · Reaccion momento | Momentos aplicados y reacciones momento |
+| Temperatura uniforme · Gradiente termico en el peralte | ΔT uniforme y ±ΔT/2 en caras |
+| Error de fabricacion por flexion | Defecto de fabricación Δ por flexión |
+| Vector momento · Momento torsor | Parrillas: momentos con doble flecha y torsores |
+| Redundante momento · Redundante en corte | Redundantes X del método de flexibilidad |
+| GDL lineal · GDL rotacional · GDL vector de giro | Coordenadas / grados de libertad numerados |
+| Numero de barra cuadro / circulo · Nudo rotulado | Numeración de barras y nudos |
+| Orientacion de barra i-j · Deformada · Convencion de signos | Sentido i → j, elástica, +N +V +M |
+| Eje saliente · Eje entrante · Angulo · Angulo recto · Paralelismo | Anotaciones geométricas |
+| Corte ondulado · Origen de coordenada · Cota con flechas · Valor en caja · Centroide | Cortes, tramos x, cotas y resultados |
+| Columna rectangular / circular en planta · Placa en L en planta | Plantas de edificios |
+| Identificador de portico · GDL de diafragma rigido · Seccion rectangular | Pórticos P1…, GDL del diafragma, sección b × h |
 
 Para cambiar un símbolo en todas sus apariciones: doble clic en él en el panel Símbolos, edítalo y sal del modo de edición. Para modificar solo un ejemplar: `Romper vínculo`.
 

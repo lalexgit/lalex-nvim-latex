@@ -10,7 +10,7 @@ Entorno portable de escritura técnica y científica en Windows 10/11 integrando
   - `new_file_leo.jsx` — figura nueva en mm, CMYK, con capas de ingeniería (`01_Grilla_y_Ejes` … `06_Texto_LaTeX`).
   - `LaTeX.jsx` — compila LaTeX y lo inserta en curvas (Ghostscript), con macros de ingeniería.
   - `exportar_figura_latex.jsx` — ajusta la mesa al dibujo (+1.5 mm) y guarda el PDF para `\includegraphics`.
-  - `LALEX_Generar_Simbolos_Estructurales.jsx` — genera 39 símbolos estructurales (apoyos, cargas, vínculos, ejes…).
+  - `LALEX_Generar_Simbolos_Estructurales.jsx` — genera 106 símbolos estructurales (apoyos, cargas, vínculos, ejes y la notación de los exámenes).
   - `basic_script_leo.jsx` — documento en blanco con medidas exactas en mm.
 - `illustrator/simbolos/` — Bibliotecas de símbolos (`.ai`) de física y alfabeto griego.
 - `install.ps1` — Instalador con verificación de prerrequisitos y modo `-DryRun`.
