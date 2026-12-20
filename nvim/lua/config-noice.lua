@@ -33,9 +33,12 @@ require("noice").setup({
       -- icon_hl_group: optional hl_group for the icon
 
       -- title: set to anything or empty string to hide
-      cmdline = { pattern = "^:", icon = "", lang = "vim" },
-      search_down = { kind = "search", pattern = "^/", icon = " ", lang = "regex" },
-      search_up = { kind = "search", pattern = "^%?", icon = " ", lang = "regex" },
+      cmdline = { pattern = "^:", icon = "", lang = "vim", title = " Comando " },
+      -- Búsqueda: misma caja flotante, con título y borde propios (naranja)
+      search_down = { kind = "search", pattern = "^/", icon = " ", lang = "regex",
+        view = "cmdline_popup", title = " Buscar ↓  (Enter confirma · n/N siguiente/anterior) " },
+      search_up = { kind = "search", pattern = "^%?", icon = " ", lang = "regex",
+        view = "cmdline_popup", title = " Buscar ↑  (Enter confirma · n/N siguiente/anterior) " },
       filter = { pattern = "^:%s*!", icon = "$", lang = "bash" },
       lua = { pattern = { "^:%s*lua%s+", "^:%s*lua%s*=%s*", "^:%s*=%s*" }, icon = "", lang = "lua" },
       help = { pattern = "^:%s*he?l?p?%s+", icon = "" },
@@ -58,7 +61,9 @@ require("noice").setup({
     enabled = true, -- enables the Noice popupmenu UI
 
     ---@type 'nui'|'cmp'
-    backend = "nui", -- backend to use to show regular cmdline completions
+    -- cmp: las sugerencias de : / ? las dibuja nvim-cmp (cmp-cmdline, ver
+    -- lua/lsp/cmp-config.lua) con el mismo estilo que en inserción.
+    backend = "cmp", -- backend to use to show regular cmdline completions
     ---@type NoicePopupmenuItemKind|false
     -- Icons for completion item kinds (see defaults at noice.config.icons.kinds)
     kind_icons = {}, -- set to `false` to disable icons
@@ -233,11 +238,39 @@ require("noice").setup({
   throttle = 1000 / 30, -- how frequently does Noice need to check for ui updates? This has no effect when in blocking mode.
   ---@type NoiceConfigViews
 
-  views = {}, ---@see section on views
+  views = {
+    -- Caja de : / ? algo más arriba del centro (no tapa la línea del cursor
+    -- ni las coincidencias) y con fondo propio para que se distinga.
+    cmdline_popup = {
+      position = { row = "30%", col = "50%" },
+      size = { width = 72, height = "auto" },
+      border = { style = "rounded", padding = { 0, 1 } },
+    },
+  }, ---@see section on views
   ---@type NoiceRouteConfig[]
   routes = {}, --- @see section on routes
   ---@type table<string, NoiceFilter>
   status = {}, --- @see section on statusline components
   ---@type NoiceFormatOptions
   format = {}, --- @see section on formatting
+})
+
+-- ------------------------------------------------------------
+-- LALEX · visibilidad de la caja de comandos/búsqueda
+-- Con fondo transparente, la caja de noice solo tenía borde. Se le da el
+-- fondo de las flotantes y un borde de búsqueda bien contrastado; se
+-- reaplica tras cada :colorscheme.
+-- ------------------------------------------------------------
+local function lalex_noice_hl()
+  local set = vim.api.nvim_set_hl
+  set(0, "NoiceCmdlinePopup", { link = "NormalFloat" })
+  set(0, "NoiceCmdlinePopupBorder", { link = "FloatBorder" })
+  set(0, "NoiceCmdlinePopupBorderSearch", { link = "DiagnosticWarn" })
+  set(0, "NoiceCmdlinePopupTitleSearch", { link = "DiagnosticWarn" })
+  set(0, "NoiceCmdlineIconSearch", { link = "DiagnosticWarn" })
+end
+lalex_noice_hl()
+vim.api.nvim_create_autocmd("ColorScheme", {
+  group = vim.api.nvim_create_augroup("LalexNoiceHl", { clear = true }),
+  callback = lalex_noice_hl,
 })

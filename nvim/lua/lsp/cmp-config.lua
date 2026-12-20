@@ -160,12 +160,11 @@ cmp.setup({
         ['<C-e>'] = cmp.mapping({ i = cmp.mapping.close(), c = cmp.mapping.close() }),
         ['<CR>'] = cmp.mapping({
             i = cmp.mapping.confirm({ behavior = cmp.ConfirmBehavior.Replace, select = false }),
+            -- En : / ? el menú se abre solo y Tab ya escribe la sugerencia en
+            -- la línea: Enter cierra el menú y ejecuta siempre (un solo Enter).
             c = function(fallback)
-                if cmp.visible() then
-                    cmp.confirm({ behavior = cmp.ConfirmBehavior.Replace, select = false })
-                else
-                    fallback()
-                end
+                if cmp.visible() then cmp.close() end
+                fallback()
             end
         }),
   },
@@ -209,36 +208,79 @@ cmp.setup.filetype('gitcommit', {
   })
 })
 -- Use buffer source for `/` (if you enabled `native_menu`, this won't work anymore).
--- cmp.setup.cmdline('/', {
---   completion = { autocomplete = false},
---   sources = {
---      { name = 'buffer', opts = { keyword_pattern = [=[[^[:blank:]].*]=] } }
---   },
--- })
+-- -- ------------------------------------------------------------
+-- LALEX · completado en vivo en la línea de comandos (cmp-cmdline + noice)
+-- ------------------------------------------------------------
+-- getcompletion() respeta 'ignorecase'/'smartcase': con smartcase, una
+-- mayúscula vuelve sensible a mayúsculas y «:PAckerS» no sugería nada. La
+-- fuente `cmdline_ic` envuelve a cmp-cmdline y desactiva smartcase SOLO
+-- durante la consulta (síncrona), sin cambiar cómo buscan / ? ni :s.
+local ok_cmdline, cmp_cmdline = pcall(require, 'cmp_cmdline')
+if ok_cmdline then
+  local base = cmp_cmdline.new()
+  local ic = setmetatable({}, { __index = base })
+  function ic:complete(params, callback)
+    local ic0, sc0 = vim.o.ignorecase, vim.o.smartcase
+    vim.o.ignorecase, vim.o.smartcase = true, false
+    local ok, err = pcall(base.complete, base, params, callback)
+    vim.o.ignorecase, vim.o.smartcase = ic0, sc0
+    if not ok then error(err) end
+  end
+  cmp.register_source('cmdline_ic', ic)
+end
 
-cmp.setup.cmdline('/', {
-  completion = { autocomplete = false },
-  view = {
-    entries = 'custom'
-  },
-  sources = cmp.config.sources({
-    { name = 'nvim_lsp_document_symbol' }
-  },{
-      { name = 'buffer', option = { keyword_pattern = [=[[^[:blank:]].*]=] } }
-  })
+-- cmp escribe la sugerencia con setcmdline() dentro de su mapeo y noice no
+-- se entera hasta la siguiente tecla (la caja seguía mostrando «PAckerSy»
+-- con la línea real ya en «PackerSync»). Se reescribe la línea después del
+-- mapeo para que la caja flotante muestre lo que se va a ejecutar.
+local function refresh_cmdline()
+  vim.schedule(function()
+    if vim.fn.mode() == 'c' then
+      vim.fn.setcmdline(vim.fn.getcmdline(), vim.fn.getcmdpos())
+      vim.cmd('redraw')
+    end
+  end)
+end
+
+local function cmdline_select(next)
+  return cmp.mapping(function()
+    if cmp.visible() then
+      if next then
+        cmp.select_next_item({ behavior = cmp.SelectBehavior.Insert })
+      else
+        cmp.select_prev_item({ behavior = cmp.SelectBehavior.Insert })
+      end
+    else
+      cmp.complete()
+    end
+    refresh_cmdline()
+  end, { 'c' })
+end
+
+local cmdline_mapping = cmp.mapping.preset.cmdline({
+  ['<Tab>'] = cmdline_select(true),
+  ['<S-Tab>'] = cmdline_select(false),
 })
 
--- -- Use cmdline & path source for ':' (if you enabled `native_menu`, this won't work anymore).
-cmp.setup.cmdline(':', {
-  view = {
-    entries = 'custom'
+-- / y ?: palabras del buffer actual mientras escribes la búsqueda
+cmp.setup.cmdline({ '/', '?' }, {
+  mapping = cmdline_mapping,
+  view = { entries = 'custom' },
+  sources = {
+    { name = 'buffer' },
   },
-  completion = { autocomplete = false},
+})
+
+-- :  órdenes, opciones y rutas (sin distinguir mayúsculas)
+cmp.setup.cmdline(':', {
+  mapping = cmdline_mapping,
+  view = { entries = 'custom' },
+  matching = { disallow_symbol_nonprefix_matching = false },
   sources = cmp.config.sources({
-    { name = 'path' }
+    { name = 'path' },
   }, {
-    { name = 'cmdline' }
-  })
+    { name = ok_cmdline and 'cmdline_ic' or 'cmdline', option = { ignore_cmds = { 'Man', '!' } } },
+  }),
 })
 ----- window 
 cmp.setup {

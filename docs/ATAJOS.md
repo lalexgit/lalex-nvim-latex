@@ -9,6 +9,22 @@ Referencia completa de la configuración de Neovim de LALEX (Neovim 0.13 · Wind
 
 ## Atajos
 
+### Navegación, búsqueda y edición básica
+
+| Atajo | Modo | Acción |
+|---|---|---|
+| `Ctrl+h · Ctrl+j · Ctrl+k · Ctrl+l` | N | Cambiar de panel: izquierda · abajo · arriba · derecha (p. ej. al quickfix) |
+| `:N · NG` | N | Ir a la línea N (:120 o 120G) · gg inicio · G final |
+| `/texto · ?texto` | N | Buscar hacia abajo / arriba en la caja flotante (Enter confirma) |
+| `n · N · Esc` | N | Coincidencia siguiente · anterior · quitar resaltado |
+| `Espacio ff · Espacio fw` | N | Telescope: buscar archivos · buscar texto en el proyecto |
+| `i · Esc` | N,I | Entrar en modo inserción · volver a modo normal |
+| `dd · u · Ctrl+r` | N | Borrar línea · deshacer · rehacer |
+| `:w · Espacio w` | N | Guardar el archivo |
+| `:Pac… · Tab · Enter` | N | Línea de comandos con sugerencias en vivo (sin distinguir mayúsculas) |
+| `:cclose` | N | Cerrar el panel quickfix de VimTeX (abrirlo: Espacio le) |
+| `Espacio lc` | N | Compilar el documento (pulsar otra vez = detener) |
+
 ### VimTeX / LaTeX
 
 | Atajo | Modo | Acción |
@@ -154,6 +170,7 @@ Archivo: [`nvim/UltiSnips/tex/ingenieria_estructural.snippets`](../nvim/UltiSnip
 | Conceal | Activo en `.tex` (`conceallevel=2`); la línea del cursor siempre se muestra como código (`concealcursor=""`). `Espacio lx` lo alterna |
 | Números | Híbridos (`number` + `relativenumber`), `cursorline`, `signcolumn=yes`, `scrolloff=6` |
 | Párrafos | `wrap` + `linebreak` + `breakindent` con marca `↪` en líneas continuadas |
+| Línea de comandos | `:` `/` `?` abren una caja flotante (noice) titulada «Comando» / «Buscar ↓» / «Buscar ↑», con fondo propio. nvim-cmp sugiere en vivo órdenes, rutas y palabras del buffer, sin distinguir mayúsculas (`:PAckerS` → `PackerSync`); `Tab` / `Shift+Tab` eligen y `Enter` ejecuta |
 | Quickfix | Compacta (3–8 líneas, sin ajuste de línea); VimTeX no la abre por avisos (`vimtex_quickfix_open_on_warning = 0`) |
 | Flotantes | Bordes redondeados en ayuda, diagnósticos y documentación LSP |
 

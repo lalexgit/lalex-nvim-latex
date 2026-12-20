@@ -51,6 +51,7 @@ end
 -- ------------------------------------------------------------
 
 M.groups = {
+  { id = 'basics',  title = 'Navegación, búsqueda y edición básica' },
   { id = 'latex',   title = 'VimTeX / LaTeX' },
   { id = 'figs',    title = 'Figuras, Illustrator y herramientas externas' },
   { id = 'search',  title = 'Navegación y búsqueda (Telescope)' },
@@ -78,6 +79,30 @@ M.leader_groups = {
 -- opts: opciones extra para vim.keymap.set
 
 M.spec = {
+  -- ============ Guía rápida (atajos nativos de Neovim) ============
+  { group = 'basics', doc = true, mode = 'n', lhs = '<C-h> · <C-j> · <C-k> · <C-l>',
+    desc = 'Cambiar de panel: izquierda · abajo · arriba · derecha (p. ej. al quickfix)' },
+  { group = 'basics', doc = true, mode = 'n', lhs = ':N · NG',
+    desc = 'Ir a la línea N (:120 o 120G) · gg inicio · G final' },
+  { group = 'basics', doc = true, mode = 'n', lhs = '/texto · ?texto',
+    desc = 'Buscar hacia abajo / arriba en la caja flotante (Enter confirma)' },
+  { group = 'basics', doc = true, mode = 'n', lhs = 'n · N · <Esc>',
+    desc = 'Coincidencia siguiente · anterior · quitar resaltado' },
+  { group = 'basics', doc = true, mode = 'n', lhs = '<leader>ff · <leader>fw',
+    desc = 'Telescope: buscar archivos · buscar texto en el proyecto' },
+  { group = 'basics', doc = true, mode = { 'n', 'i' }, lhs = 'i · <Esc>',
+    desc = 'Entrar en modo inserción · volver a modo normal' },
+  { group = 'basics', doc = true, mode = 'n', lhs = 'dd · u · <C-r>',
+    desc = 'Borrar línea · deshacer · rehacer' },
+  { group = 'basics', doc = true, mode = 'n', lhs = ':w · <leader>w',
+    desc = 'Guardar el archivo' },
+  { group = 'basics', doc = true, mode = 'n', lhs = ':Pac… · Tab · Enter',
+    desc = 'Línea de comandos con sugerencias en vivo (sin distinguir mayúsculas)' },
+  { group = 'basics', doc = true, mode = 'n', lhs = ':cclose',
+    desc = 'Cerrar el panel quickfix de VimTeX (abrirlo: Espacio le)' },
+  { group = 'basics', doc = true, mode = 'n', lhs = '<leader>lc',
+    desc = 'Compilar el documento (pulsar otra vez = detener)' },
+
   -- ======================= VimTeX / LaTeX =======================
   { group = 'latex', mode = 'n', lhs = '<leader>lc', rhs = vimtex_cmd('VimtexCompile'),
     desc = 'Compilar (latexmk continuo; repetir = detener)' },

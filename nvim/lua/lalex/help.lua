@@ -102,7 +102,7 @@ local function build_lines(width)
     local entries = by_group[g.id]
     if #entries > 0 then
       add('')
-      add('  ' .. g.title:upper(), 'Function')
+      add('  ' .. vim.fn.toupper(g.title), 'Function') -- toupper: también á, é, ñ…
       for _, e in ipairs(entries) do
         local keys = e.keys
         local pad = math.max(1, 26 - vim.fn.strdisplaywidth(keys))
