@@ -4,8 +4,15 @@
 " (fuente única de los atajos). 'timeoutlen' se fija en lua/settings.lua.
 " ============================================================
 let g:mapleader = "\<Space>"
-nnoremap <silent> <leader>      :<c-u>WhichKey '<Space>'<CR>
-nnoremap <silent> <localleader> :<c-u>WhichKey  '<Space>'<CR>
+" Antes de abrir el menú se regenera g:which_key_map con los mapeos visibles
+" en el buffer actual (incluidos los buffer-local de .tex y LSP).
+" El nombre contiene 'WhichKey' para que vim-which-key no lo liste.
+function! LalexWhichKey() abort
+  call s:lalex_which_key_map()
+  WhichKey '<Space>'
+endfunction
+nnoremap <silent> <leader>      :<c-u>call LalexWhichKey()<CR>
+nnoremap <silent> <localleader> :<c-u>call LalexWhichKey()<CR>
 
 " Define a separator
 let g:which_key_sep = '→'
@@ -24,23 +31,27 @@ autocmd! FileType which_key
 autocmd  FileType which_key set laststatus=0 noshowmode noruler
   \| autocmd BufLeave <buffer> set laststatus=2 noshowmode ruler
 
-" Atajos reales de <leader> (solo descripción: ejecuta el mapeo definido en Lua)
-let g:which_key_map = luaeval('require("lalex.keymaps").which_key_map()')
+" IMPORTANTE: vim-which-key usa la `desc` de un mapeo como si fuera la orden
+" y la teclea en el buffer. Nunca registrar aquí descripciones sueltas
+" ('lc' : 'Compilar…'): cada entrada debe ser [orden, descripción].
+" Los atajos reales de <leader> llegan desde lua/lalex/keymaps.lua como
+" [':LalexKey lc', 'Compilar…'], que ejecuta el mapeo real con maparg().
 
 " Acciones propias de which-key (no son mapeos; se ejecutan desde el menú)
-let g:which_key_map['e'] = [ ':NvimTreeToggle'       , 'explorador' ]
-let g:which_key_map['h'] = [ '<C-W>s'                , 'split abajo' ]
-let g:which_key_map['v'] = [ '<C-W>v'                , 'split derecha' ]
-let g:which_key_map['T'] = [ ':Rg'                   , 'buscar texto (Rg)' ]
+let s:which_key_extra = {}
+let s:which_key_extra['e'] = [ ':NvimTreeToggle'       , 'explorador' ]
+let s:which_key_extra['h'] = [ '<C-W>s'                , 'split abajo' ]
+let s:which_key_extra['v'] = [ '<C-W>v'                , 'split derecha' ]
+let s:which_key_extra['T'] = [ ':Rg'                   , 'buscar texto (Rg)' ]
 
-let g:which_key_map.t = {
+let s:which_key_extra.t = {
       \ 'name' : '+terminal' ,
       \ ';' : [':FloatermNew --wintype=popup --height=6'        , 'terminal'],
       \ 'g' : [':FloatermNew lazygit'                           , 'git'],
       \ 'p' : [':FloatermNew python'                            , 'python'],
       \ 't' : [':FloatermToggle'                                , 'toggle'],
       \ }
-let g:which_key_map.b = {
+let s:which_key_extra.b = {
       \ 'name'  :   '+buffers',
       \ 'n'    :[':tabnew'                , 'nueva pestaña'],
       \ 'b'    :[':Telescope buffers'     , 'buffers'],
@@ -56,7 +67,13 @@ let g:which_key_map.b = {
       \ '9'    :[':BufferGoto 9'          , 'buffer 9'],
       \ }
 
-" Register which key map
+function! s:lalex_which_key_map() abort
+  let g:which_key_map = luaeval('require("lalex.keymaps").which_key_map()')
+  call extend(g:which_key_map, deepcopy(s:which_key_extra), 'force')
+endfunction
+call s:lalex_which_key_map()
+
+" Register which key map (el nombre se evalúa cada vez que se abre el menú)
 call which_key#register('<Space>', "g:which_key_map")
 
 " Floaterm: las teclas F1–F4 se definen en lua/floaterm.lua

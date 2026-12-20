@@ -227,28 +227,108 @@ function M.setup()
   end
 end
 
--- Diccionario para vim-which-key (solo descripciones: ejecuta el mapeo real)
+-- ------------------------------------------------------------
+-- vim-which-key
+-- ------------------------------------------------------------
+-- vim-which-key (liuchengxu) toma la `desc` de un mapeo como si fuera su
+-- {rhs} y, al elegirlo desde el menú, la envía con feedkeys(): «Compilar
+-- (latexmk…)» acababa escrito en el buffer. Por eso NINGUNA entrada se
+-- registra como descripción suelta: cada hoja es [':LalexKey <teclas>', desc]
+-- y :LalexKey ejecuta el mapeo real (callback Lua o {rhs}) resuelto con
+-- maparg() en el momento, de modo que también respeta los mapeos
+-- buffer-local (.tex, LSP).
+
+-- Ejecuta el mapeo normal <leader>{keys} (keys en notación <…>, p. ej. 'lc').
+function M.run(keys)
+  local lhs = '<leader>' .. keys
+  local m = vim.fn.maparg(lhs, 'n', false, true)
+  if vim.tbl_isempty(m) then
+    vim.notify('Sin atajo para ' .. lhs:gsub('<leader>', 'Espacio '), vim.log.levels.WARN, { title = 'LALEX' })
+    return
+  end
+  if m.callback then
+    local ok, res = pcall(m.callback)
+    if not ok then
+      vim.notify(tostring(res), vim.log.levels.ERROR, { title = 'LALEX · ' .. lhs })
+    elseif m.expr == 1 and type(res) == 'string' and res ~= '' then
+      local feed = m.replace_keycodes == 1 and vim.keycode(res) or res
+      vim.api.nvim_feedkeys(feed, m.noremap == 1 and 'n' or 'm', false)
+    end
+    return
+  end
+  local rhs = (m.rhs or ''):gsub('<SID>', '<SNR>' .. tostring(m.sid) .. '_')
+  if m.expr == 1 then rhs = vim.fn.eval(rhs) end
+  if rhs ~= '' then
+    vim.api.nvim_feedkeys(vim.keycode(rhs), m.noremap == 1 and 'n' or 'm', false)
+  end
+end
+
+vim.api.nvim_create_user_command('LalexKey', function(o) M.run(o.args) end, {
+  nargs = 1,
+  desc = 'Ejecutar el atajo <leader>{teclas} (usado por vim-which-key)',
+})
+
+-- Divide 'd[' / '<Tab>x' en teclas sueltas, como hace vim-which-key.
+local function tokens(s)
+  local t, i = {}, 1
+  while i <= #s do
+    local special = s:match('^<[^<>]+>', i)
+    local ch = special or vim.fn.strcharpart(s:sub(i), 0, 1)
+    table.insert(t, ch)
+    i = i + #ch
+  end
+  return t
+end
+
+-- Lista {teclas → desc} de todos los mapeos normales <leader>… visibles en el
+-- buffer actual (globales + buffer-local), con la desc de M.spec si existe.
+local function leader_maps()
+  local leader = vim.g.mapleader or '\\'
+  local lead = vim.fn.keytrans(leader)
+  local found = {}
+  local function collect(list)
+    for _, m in ipairs(list) do
+      local lhs = vim.fn.keytrans(vim.keycode(m.lhs))
+      if lhs:sub(1, #lead) == lead and #lhs > #lead
+          and not lhs:find('<Plug>', 1, true) and not lhs:find('<SNR>', 1, true) then
+        local keys = lhs:sub(#lead + 1)
+        found[keys] = m.desc or found[keys] or m.rhs or keys
+      end
+    end
+  end
+  collect(vim.api.nvim_get_keymap('n'))
+  collect(vim.api.nvim_buf_get_keymap(0, 'n')) -- buffer-local tiene prioridad
+  for _, map in ipairs(M.spec) do
+    local keys = not map.doc and map.lhs:match('^<leader>(.+)$')
+    local modes = type(map.mode) == 'table' and map.mode or { map.mode }
+    if keys and vim.tbl_contains(modes, 'n') and found[keys] then
+      found[keys] = map.desc
+    end
+  end
+  return found
+end
+
+-- Diccionario para vim-which-key. Se regenera cada vez que se abre el menú
+-- (ver plugin/which_keys.vim) para incluir los mapeos buffer-local.
 function M.which_key_map()
   local wk = {}
   for prefix, name in pairs(M.leader_groups) do
     wk[prefix] = { name = name }
   end
-  for _, map in ipairs(M.spec) do
-    local keys = not map.doc and map.lhs:match('^<leader>(.+)$')
-    local mode = type(map.mode) == 'table' and map.mode[1] or map.mode
-    if keys and mode == 'n' then
-      local prefix, rest = keys:sub(1, 1), keys:sub(2)
-      if rest ~= '' and wk[prefix] then
-        wk[prefix][rest] = map.desc
-      elseif rest == '' then
-        wk[prefix] = map.desc
+  for keys, desc in pairs(leader_maps()) do
+    local t = tokens(keys)
+    local node = wk
+    for i = 1, #t - 1 do
+      if type(node[t[i]]) ~= 'table' or node[t[i]][1] then
+        node[t[i]] = { name = '+' .. table.concat(t, '', 1, i) }
       end
+      node = node[t[i]]
+    end
+    local last = t[#t]
+    if not (type(node[last]) == 'table' and node[last].name) then
+      node[last] = { ':LalexKey ' .. keys, desc }
     end
   end
-  wk.d['o'] = 'Diagnóstico de la línea'
-  wk.d['['] = 'Diagnóstico anterior'
-  wk.d[']'] = 'Diagnóstico siguiente'
-  wk.d['d'] = 'Lista de diagnósticos'
   return wk
 end
 
