@@ -161,8 +161,9 @@ M.spec = {
   { group = 'edit', mode = { 'n', 'x' }, lhs = '<C-p>', rhs = '"+p', desc = 'Pegar desde el portapapeles' },
   { group = 'edit', doc = true, mode = 'x', lhs = 'bf · it',
     desc = 'Envolver selección con {\\bfseries …} / {\\itshape …} (ftplugin/tex.vim)' },
-  { group = 'edit', doc = true, mode = 'x', lhs = 'a',
-    desc = 'Envolver selección con \\answerinline{…} (ftplugin/tex.vim)' },
+  { group = 'edit', mode = 'x', lhs = '<leader>a',
+    rhs = [[y:let @z=@"<CR>gvc\answerinline{<C-R>z}<Esc>]],
+    desc = 'Envolver selección con \\answerinline{…}' },
 
   -- ================ Ventanas y buffers ================
   { group = 'windows', mode = 'n', lhs = '<C-h>', rhs = '<C-w>h', desc = 'Ir a la ventana izquierda' },

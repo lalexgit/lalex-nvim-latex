@@ -61,7 +61,7 @@ Referencia completa de la configuración de Neovim de LALEX (Neovim 0.13 · Wind
 | `Ctrl+x` | N,V | Cortar línea / selección al portapapeles |
 | `Ctrl+p` | N,V | Pegar desde el portapapeles |
 | `bf · it` | V | Envolver selección con {\bfseries …} / {\itshape …} (ftplugin/tex.vim) |
-| `a` | V | Envolver selección con \answerinline{…} (ftplugin/tex.vim) |
+| `Espacio a` | V | Envolver selección con \answerinline{…} |
 
 ### Ventanas y buffers
 
@@ -160,7 +160,8 @@ Archivo: [`nvim/UltiSnips/tex/ingenieria_estructural.snippets`](../nvim/UltiSnip
 ## Notas y conflictos conocidos
 
 - **Cambios de esta versión:** `Ctrl+h` / `Ctrl+l` (y `Ctrl+←` / `Ctrl+→`) ya no cambian de buffer: ahora mueven entre ventanas y redimensionan. Para buffers usa `Shift+h` / `Shift+l`. La firma LSP pasó de `Ctrl+k` a `gK`, y la info de nvim-tree de `Ctrl+k` a `gi`.
-- **Visual `a` en `.tex`** (`ftplugin/tex.vim`, `\answerinline{…}`): ocupa el prefijo de los objetos de texto `a…` en modo visual (`vae`, `va$`, `vac`…). Si escribes rápido, el objeto de texto funciona; si haces una pausa de 350 ms se ejecuta `\answerinline`. Lo mismo ocurre con `it`.
+- **`\answerinline{…}`** pasó de la `a` visual a `Espacio a` (visual): la `a` ya no tapa los objetos de texto de VimTeX (`va$`, `vae`, `vac`…).
+- **Visual `it` en `.tex`** (`ftplugin/tex.vim`, `{\itshape …}`): ocupa el objeto de texto `it` (etiquetas HTML/XML), sin efecto práctico en LaTeX.
 - **`lp`, `lr`, `lf`, `ld`** (keystemplatelatex.vim) y **`tt`**: al pulsar `l` o `t` solos, Neovim espera 350 ms por si sigue otra tecla.
 - **`gr`** (referencias LSP) tapa los atajos por defecto de Neovim `grn`, `gra`, `gri`, `grr`, `grt`.
 - **Ortografía en español:** si falta `es.utf-8.spl`, al activar `Espacio ls` Neovim ofrece descargarlo en `nvim-data\site\spell`.
