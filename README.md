@@ -22,7 +22,7 @@ Entorno portable de escritura técnica y científica en Windows 10/11 integrando
 
 1. Clonar el repositorio:
    ```powershell
-   git clone [https://github.com/lalexgit/lalex-nvim-latex.git](https://github.com/lalexgit/lalex-nvim-latex.git)
+   git clone https://github.com/lalexgit/lalex-nvim-latex.git
    cd lalex-nvim-latex
    ```
 2. Ejecutar el instalador en **PowerShell como Administrador**:
